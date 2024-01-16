@@ -116,41 +116,47 @@ class StateMachine():
               Make sure you respect estop signal
         """
         self.status_message = "State: Execute - Executing motion plan"
+        sleep_time = 3
         
-        for i in range(len(self.waypoints)):
-            self.rxarm.set_positions(self.waypoints[i])
-            time.sleep(3) 
+        for waypoint in self.waypoints:
+        # Check if the system is in an emergency stop state
+            if self.current_state == "estop":
+                break
+            self.rxarm.set_positions(waypoint)
+            time.sleep(sleep_time)
 
         self.next_state = "idle"
 
     def record(self):
+        """!
+        @brief      Recoderd the waypoints in ten seconds
+        """
+        self.status_message = "State: Record - Recording movement"
+        recording_interval = 0.5  # Interval for recording positions
         time_start = time.perf_counter()
         
-        while(time.perf_counter()-time_start<10):
+        while(time.perf_counter() - time_start < 10):
             self.recording.append(self.rxarm.get_positions())
-            print(self.rxarm.get_positions())
-            time.sleep(0.5)
-            self.status_message = f"State: Recording. Time Reamining: {time.perf_counter()-time_start}"
+            time.sleep(recording_interval)
         
         self.status_message = "Recording Complete!"
-        time.sleep(1)
         self.next_state = "idle"
 
     def playback(self):
         """!
-        @brief      Go through all waypoints
-        TODO: Implement this function to execute a waypoint plan
-              Make sure you respect estop signal
+        @brief      Go through all recorded waypoints
         """
-        self.status_message = "State: Playback - Executing recorded motion plan"
+        self.status_message = "State: Playback - Executing recorded waypoints"
+        playback_interval = 0.5  # Keep consistent with recording interval in 'record' function
         
         for i in range(len(self.recording)):
+            # Check if the system is in an emergency stop state
+            if self.current_state == "estop":
+                break
             self.rxarm.set_positions(self.recording[i])
-            time.sleep(0.5) 
+            time.sleep(playback_interval) 
 
         self.next_state = "idle"    
-        
-        
 
     def calibrate(self):
         """!
