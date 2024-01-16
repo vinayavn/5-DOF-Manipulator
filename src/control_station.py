@@ -96,6 +96,21 @@ class Gui(QMainWindow):
         self.ui.btnUser4.setText('Execute')
         self.ui.btnUser4.clicked.connect(partial(nxt_if_arm_init, 'execute'))
 
+
+
+        self.ui.btnUser5.setText('Record Position')
+        self.ui.btnUser5.clicked.connect(partial(nxt_if_arm_init, 'record'))
+        self.ui.btnUser6.setText('Play Back')
+        self.ui.btnUser6.clicked.connect(partial(nxt_if_arm_init, 'playback'))
+
+        #self.ui.btnUser7.setText('Reset')
+        #self.ui.btnUser7.clicked.connect(partial(nxt_if_arm_init, 'reset'))
+
+
+
+
+
+
         # Sliders
         for sldr in self.joint_sliders:
             sldr.valueChanged.connect(self.sliderChange)

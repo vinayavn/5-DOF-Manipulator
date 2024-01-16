@@ -37,6 +37,7 @@ class StateMachine():
             [0.75*np.pi/2,   -0.5,      -0.3,          0.0,    np.pi/2],
             [np.pi/2,         0.5,       0.3,     -np.pi/3,        0.0],
             [0.0,             0.0,       0.0,          0.0,        0.0]]
+        self.recording=[]
 
     def set_next_state(self, state):
         """!
@@ -77,6 +78,12 @@ class StateMachine():
         if self.next_state == "manual":
             self.manual()
 
+        if self.next_state == "record":
+            self.record()    
+
+        if self.next_state == "playback":
+            self.playback()
+
 
     """Functions run for each state"""
 
@@ -115,6 +122,33 @@ class StateMachine():
             time.sleep(3) 
 
         self.next_state = "idle"
+
+    def record(self):
+        time_start = time.perf_counter()
+        
+        while(time.perf_counter()-time_start<10):
+            self.recording.append(self.rxarm.get_positions())
+            print(self.rxarm.get_positions())
+            time.sleep(0.5)
+            self.status_message = f"State: Recording. Time Reamining: {time.perf_counter()-time_start}"
+        
+        self.status_message = "Recording Complete!"
+        time.sleep(1)
+        self.next_state = "idle"
+
+    def playback(self):
+        """!
+        @brief      Go through all waypoints
+        TODO: Implement this function to execute a waypoint plan
+              Make sure you respect estop signal
+        """
+        self.status_message = "State: Playback - Executing recorded motion plan"
+        
+        for i in range(len(self.recording)):
+            self.rxarm.set_positions(self.recording[i])
+            time.sleep(0.5) 
+
+        self.next_state = "idle"    
         
         
 
