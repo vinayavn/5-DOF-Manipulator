@@ -109,7 +109,14 @@ class StateMachine():
               Make sure you respect estop signal
         """
         self.status_message = "State: Execute - Executing motion plan"
+        
+        for i in range(len(self.waypoints)):
+            self.rxarm.set_positions(self.waypoints[i])
+            time.sleep(3) 
+
         self.next_state = "idle"
+        
+        
 
     def calibrate(self):
         """!
