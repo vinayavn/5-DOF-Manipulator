@@ -131,6 +131,7 @@ class StateMachine():
         """!
         @brief      Recoderd the waypoints in ten seconds
         """
+        self.recording.clear()
         self.status_message = "State: Record - Recording movement"
         recording_interval = 0.5  # Interval for recording positions
         time_start = time.perf_counter()
