@@ -121,7 +121,7 @@ class StateMachine():
         for waypoint in self.waypoints:
         # Check if the system is in an emergency stop state
             if self.current_state == "estop":
-                break
+                self.estop()
             self.rxarm.set_positions(waypoint)
             time.sleep(sleep_time)
 
@@ -152,7 +152,7 @@ class StateMachine():
         for i in range(len(self.recording)):
             # Check if the system is in an emergency stop state
             if self.current_state == "estop":
-                break
+                self.estop()
             self.rxarm.set_positions(self.recording[i])
             time.sleep(playback_interval) 
 
