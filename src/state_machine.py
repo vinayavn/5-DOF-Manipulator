@@ -38,6 +38,7 @@ class StateMachine():
             [np.pi/2,         0.5,       0.3,     -np.pi/3,        0.0],
             [0.0,             0.0,       0.0,          0.0,        0.0]]
         self.recording=[]
+        self.gripper_state = []
 
     def set_next_state(self, state):
         """!
@@ -83,6 +84,9 @@ class StateMachine():
 
         if self.next_state == "playback":
             self.playback()
+            
+        if self.next_state == "clear":
+            self.clear()
 
 
     """Functions run for each state"""
@@ -122,6 +126,7 @@ class StateMachine():
         # Check if the system is in an emergency stop state
             if self.current_state == "estop":
                 self.estop()
+                break
             self.rxarm.set_positions(waypoint)
             time.sleep(sleep_time)
 
@@ -131,30 +136,43 @@ class StateMachine():
         """!
         @brief      Recoderd the waypoints in ten seconds
         """
-        self.recording.clear()
         self.status_message = "State: Record - Recording movement"
-        recording_interval = 0.5  # Interval for recording positions
-        time_start = time.perf_counter()
         
-        while(time.perf_counter() - time_start < 10):
-            self.recording.append(self.rxarm.get_positions())
-            time.sleep(recording_interval)
+        # recorded waypoint and gripper at each specifc point
+        current_position = self.rxarm.get_positions()
+        current_gripper_state = self.rxarm.gripper.get_state() 
+        self.recording.append(current_position)
+        self.gripper_state.append(current_gripper_state)
         
-        self.status_message = "Recording Complete!"
         self.next_state = "idle"
+
+    def clear(self):
+        self.recording.clear()
+        self.gripper_state.clear()
+        self.status_message = "Cleared all recordings"
 
     def playback(self):
         """!
         @brief      Go through all recorded waypoints
         """
         self.status_message = "State: Playback - Executing recorded waypoints"
-        playback_interval = 0.5  # Keep consistent with recording interval in 'record' function
+        playback_interval = 2  # sufficint time to play each playback
         
-        for i in range(len(self.recording)):
+        for position, gripper_state in zip(self.recording, self.gripper_state):
             # Check if the system is in an emergency stop state
             if self.current_state == "estop":
                 self.estop()
-            self.rxarm.set_positions(self.recording[i])
+                break
+            
+            # Set recorded position
+            self.rxarm.set_positions(position)
+            
+            # Set recorded gripper_state
+            if gripper_state == True:
+                self.rxarm.gripper.release()
+            else:
+                self.rxarm.gripper.grasp()
+                
             time.sleep(playback_interval) 
 
         self.next_state = "idle"    
