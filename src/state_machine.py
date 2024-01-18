@@ -38,7 +38,7 @@ class StateMachine():
             [np.pi/2,         0.5,       0.3,     -np.pi/3,        0.0],
             [0.0,             0.0,       0.0,          0.0,        0.0]]
         self.recording=[]
-        self.gripper_state = []
+        self.gripper_state_recording = []
 
     def set_next_state(self, state):
         """!
@@ -140,15 +140,15 @@ class StateMachine():
         
         # recorded waypoint and gripper at each specifc point
         current_position = self.rxarm.get_positions()
-        current_gripper_state = self.rxarm.gripper.get_state() 
+        current_gripper_state = self.rxarm.get_gripper_state() 
         self.recording.append(current_position)
-        self.gripper_state.append(current_gripper_state)
+        self.gripper_state_recording.append(current_gripper_state)
         
         self.next_state = "idle"
 
     def clear(self):
         self.recording.clear()
-        self.gripper_state.clear()
+        self.gripper_state_recording.clear()
         self.status_message = "Cleared all recordings"
 
     def playback(self):
@@ -158,8 +158,9 @@ class StateMachine():
         self.status_message = "State: Playback - Executing recorded waypoints"
         playback_interval = 2  # sufficint time to play each playback
         
-        for position, gripper_state in zip(self.recording, self.gripper_state):
+        for position, gripper_state in zip(self.recording, self.gripper_state_recording):
             # Check if the system is in an emergency stop state
+            print(self.gripper_state_recording)
             if self.current_state == "estop":
                 self.estop()
                 break
@@ -169,11 +170,14 @@ class StateMachine():
             
             # Set recorded gripper_state
             if gripper_state == True:
-                self.rxarm.gripper.release()
+                self.rxarm.set_open()
+                print("Releasing...")
             else:
-                self.rxarm.gripper.grasp()
+                self.rxarm.set_closed()
+                print("Grasping...")
                 
             time.sleep(playback_interval) 
+
 
         self.next_state = "idle"    
 

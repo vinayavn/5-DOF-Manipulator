@@ -148,6 +148,14 @@ class RXArm(InterbotixManipulatorXS):
     def set_accel_time(self, accel_time):
         self.accel_time = accel_time
 
+    def set_open(self):
+        self.gripper.release()
+        self.gripper_state=True
+
+    def set_closed(self):
+        self.gripper.grasp()
+        self.gripper_state=False  
+
     def disable_torque(self):
         """!
         @brief      Disables the torque and estops.
@@ -183,6 +191,13 @@ class RXArm(InterbotixManipulatorXS):
         @return     The loads.
         """
         return self.effort_fb
+
+    def get_gripper_state(self):
+        """
+        @brief    gets the gripper state
+        """
+        return self.gripper_state
+
 
 
 #   @_ensure_initialized
