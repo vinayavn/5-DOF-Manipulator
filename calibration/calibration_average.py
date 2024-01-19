@@ -1,6 +1,11 @@
 import yaml
 import numpy as np
 
+# matrix from ros2 node: ros2 topic echo /camera/color/camera_info
+factory_k_matrix = np.array([[902.187744140625, 0, 662.3499755859375],
+                            [0.0, 902.391357421875, 372.2278747558594],
+                            [0.0, 0.0, 1.0]])
+
 # File paths of the uploaded YAML files
 file_paths = [
     "./cal-1.yaml",
@@ -9,7 +14,6 @@ file_paths = [
     "./cal-4.yaml",
     "./cal-5.yaml",
 ]
-
 
 def extract_camera_matrix(file_path):
     """Extracts the camera matrix from a YAML file.
@@ -36,3 +40,8 @@ if __name__ == "__main__":
     mean_matrix = np.mean(np.stack(camera_matrices), axis=0)
     print("Average Camera Matrix:")
     print(mean_matrix)
+    
+    # difference between average matrix and factory matrix
+    difference_matrix = abs(factory_k_matrix - mean_matrix)
+    print("Difference between Matrix:")
+    print(difference_matrix)
