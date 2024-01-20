@@ -8,11 +8,11 @@ factory_k_matrix = np.array([[902.187744140625, 0, 662.3499755859375],
 
 # File paths of the uploaded YAML files
 file_paths = [
-    "./cal-1.yaml",
-    "./cal-2.yaml",
-    "./cal-3.yaml",
-    "./cal-4.yaml",
-    "./cal-5.yaml",
+    "/home/student_pm/armlab-w-24/Data_check1/calibration/cal-1.yaml",
+    "/home/student_pm/armlab-w-24/Data_check1/calibration/cal-2.yaml",
+    "/home/student_pm/armlab-w-24/Data_check1/calibration/cal-3.yaml",
+    "/home/student_pm/armlab-w-24/Data_check1/calibration/cal-4.yaml",
+    "/home/student_pm/armlab-w-24/Data_check1/calibration/cal-5.yaml",
 ]
 
 def extract_camera_matrix(file_path):
@@ -39,7 +39,7 @@ if __name__ == "__main__":
     # Stack the matrices and calculate the mean
     mean_matrix = np.mean(np.stack(camera_matrices), axis=0)
     print("Average Camera Matrix:")
-    print(mean_matrix)
+    print(f"{mean_matrix}\n")
     
     # difference between average matrix and factory matrix
     difference_matrix = abs(factory_k_matrix - mean_matrix)
