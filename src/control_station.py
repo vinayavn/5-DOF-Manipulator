@@ -25,7 +25,7 @@ D2R = np.pi / 180.0
 R2D = 180.0 / np.pi
 
 # Measured values
-Xwc, Ywc, Zwc= -10, 82, 1040 #MEL: measured at dx=0, dy=32.5 cm, and dz=98 cm, then played with values to locate origin once scaling was good
+Xwc, Ywc, Zwc= -15, 135, 1050 #MEL: measured at dx=0, dy=32.5 cm, and dz=98 cm, then played with values to locate origin once scaling was good
 Alpha = (180 + 13.5) * D2R
 
 # Intrinsic matrix
