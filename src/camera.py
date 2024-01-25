@@ -49,7 +49,7 @@ class Camera():
         self.grid_y_points = np.arange(-175, 525, 50)
         self.grid_points = np.array(np.meshgrid(self.grid_x_points, self.grid_y_points))
         self.tag_detections = np.array([])
-        self.tag_locations = [[-250, -25], [250, -25], [250, 275]]
+        self.tag_locations=np.array([[-250, -25], [250, -25], [250, 275], [-250,275]])
         """ block info """
         self.block_contours = np.array([])
         self.block_detections = np.array([])
@@ -209,34 +209,40 @@ class Camera():
         """
         modified_image = self.VideoFrame.copy()
         # Write your code here
-        RED = (0, 0, 255)
+        RED = (255, 0, 0)
         GREEN = (0, 255, 0)
-        BLUE = (255, 0, 0)
+        BLUE = (0, 0, 255)
         
-        for detection in msg.detections:
+        for detect in msg.detections:
             # locate center of apriltage
-            center = (int(detection.centre.x), int(detection.centre.y))
-            cv2.circle(modified_image, center, 5, RED, -1)
+            center = (int(detect.centre.x), int(detect.centre.y))
+            cv2.circle(modified_image, center, 3, RED, -1)
         
             # put the ids of the tag on the top right corner of the boxes
-            cv2.putText(modified_image, "ID: " + str(msg.detection.id), 
-                        (int(detection.centre.x + 30), int(detection.centre.y - 30)), cv2.FONT_HERSHEY_SIMPLEX, 1, BLUE, 2)
+            cv2.putText(modified_image, "ID:" + str(detect.id), 
+                        (int(detect.centre.x) + 30, int(detect.centre.y) - 30), cv2.FONT_HERSHEY_SIMPLEX, 1, GREEN, 2)
             
             # draw the block on the apriltag
-            cv2.line(modified_image, (int(detection.corners[0].x), int(detection.corners[0].y)), 
-                     (int(detection.corners[1].x), int(detection.corners[1].y)), GREEN, 2)
+            cv2.line(modified_image, (int(detect.corners[0].x), int(detect.corners[0].y)), 
+                     (int(detect.corners[1].x), int(detect.corners[1].y)), BLUE, 2)
             
-            cv2.line(modified_image, (int(detection.corners[1].x), int(detection.corners[1].y)), 
-                     (int(detection.corners[2].x), int(detection.corners[2].y)), GREEN, 2)
+            cv2.line(modified_image, (int(detect.corners[1].x), int(detect.corners[1].y)), 
+                     (int(detect.corners[2].x), int(detect.corners[2].y)), BLUE, 2)
             
-            cv2.line(modified_image, (int(detection.corners[2].x), int(detection.corners[2].y)), 
-                     (int(detection.corners[3].x), int(detection.corners[3].y)), GREEN, 2)
+            cv2.line(modified_image, (int(detect.corners[2].x), int(detect.corners[2].y)), 
+                     (int(detect.corners[3].x), int(detect.corners[3].y)), BLUE, 2)
             
-            cv2.line(modified_image, (int(detection.corners[3].x), int(detection.corners[3].y)),
-                     (int(detection.corners[0].x), int(detection.corners[0].y)), GREEN, 2)
+            cv2.line(modified_image, (int(detect.corners[3].x), int(detect.corners[3].y)),
+                     (int(detect.corners[0].x), int(detect.corners[0].y)), BLUE, 2)
+            
+            
 
         self.TagImageFrame = modified_image
-
+        
+        #add storing tags for other usage
+        self.tag_detections=msg.detections
+        
+        
 class ImageListener(Node):
     def __init__(self, topic, camera):
         super().__init__('image_listener')
@@ -250,7 +256,24 @@ class ImageListener(Node):
             cv_image = self.bridge.imgmsg_to_cv2(data, data.encoding)
         except CvBridgeError as e:
             print(e)
-        self.camera.VideoFrame = cv_image
+            
+  #homography part, added the if and else statement here          
+        if(self.camera.cameraCalibrated==False):
+            self.camera.VideoFrame = cv_image
+        else:
+            src_pts=np.array([])
+            for i in range(4):
+                src_pts=np.append(src_pts,[int(self.camera.tag_detections[i].centre.x), int(self.camera.tag_detections[i].centre.y),0])
+            
+            print(src_pts)
+            src_pts=src_pts.reshape((4,3))
+            print(src_pts)
+            dest_pts=np.matmul(src_pts,self.camera.intrinsic_matrix)
+            
+               
+            h=cv2.findHomography(src_pts, dest_pts,0)[0]   
+            new_img=cv2.warpPerspective(cv_image,h,(cv_image.shape[1],cv_image.shape[0]))
+            self.camera.VideoFrame=new_img
 
 
 class TagDetectionListener(Node):

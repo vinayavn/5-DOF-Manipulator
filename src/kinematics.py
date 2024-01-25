@@ -44,7 +44,16 @@ def FK_dh(dh_params, joint_angles, link):
 
     @return     a transformation matrix representing the pose of the desired link
     """
-    pass
+    for i in range(link):
+        
+        a, alpha, d, theta = dh_params[i]
+        theta += joint_angles[i]  # Incorporate joint angle into theta
+        T_link = get_transform_from_dh(a, alpha, d, theta)
+        
+        T = np.matmul(T, T_link)
+        
+    return T
+    
 
 
 def get_transform_from_dh(a, alpha, d, theta):
@@ -60,7 +69,12 @@ def get_transform_from_dh(a, alpha, d, theta):
 
     @return     The 4x4 transformation matrix.
     """
-    pass
+    t = np.array([[np.cos(theta), -np.sin(theta), 0, a],
+                   [np.sin(theta) * np.cos(alpha), np.cos(theta) * np.cos(alpha), -np.sin(alpha), -np.sin(alpha) * d],
+                   [np.sin(theta) * np.sin(alpha), np.cos(theta) * np.sin(alpha), np.cos(alpha), np.cos(alpha) * d],
+                   [0, 0, 0, 1]])
+    
+    return t
 
 
 def get_euler_angles_from_T(T):
@@ -74,7 +88,19 @@ def get_euler_angles_from_T(T):
 
     @return     The euler angles from T.
     """
-    pass
+    sy = np.sqrt(T[2,2]**2 + T[2,1]**2)
+
+    singular = sy < 1e-6
+    if not singular:
+        z1 = np.arctan2(T[1,2], T[0,2])
+        y = np.arctan2(sy, T[2,2])
+        z2 = np.arctan2(T[2,1], -T[2,0])
+    else:
+        z1 = 0
+        y = np.arctan2(sy, T[2,2])
+        z2 = np.arctan2(-T[0,1], T[0,0])
+
+    return np.array([z1, y, z2])
 
 
 def get_pose_from_T(T):
@@ -87,7 +113,11 @@ def get_pose_from_T(T):
 
     @return     The pose vector from T.
     """
-    pass
+    position = T[0:3, 3]
+    euler_angles = get_euler_angles_from_T(T)
+    pose = np.concatenate((position, euler_angles))
+    
+    return pose
 
 
 def FK_pox(joint_angles, m_mat, s_lst):

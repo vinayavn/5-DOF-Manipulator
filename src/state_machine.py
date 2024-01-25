@@ -5,6 +5,7 @@ from PyQt5.QtCore import QThread, Qt, pyqtSignal, pyqtSlot, QTimer
 import time
 import numpy as np
 import rclpy
+import cv2
 
 class StateMachine():
     """!
@@ -189,7 +190,15 @@ class StateMachine():
         self.next_state = "idle"
 
         """TODO Perform camera calibration routine here"""
+        
+        self.status_message="Calibration - Beginning Calibration"
+        
+        #homography part
+        tags=self.camera.tag_detections
+        
+        
         self.status_message = "Calibration - Completed Calibration"
+        self.camera.cameraCalibrated=True
 
     """ TODO """
     def detect(self):
