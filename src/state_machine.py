@@ -195,7 +195,18 @@ class StateMachine():
         
         #homography part
         tags=self.camera.tag_detections
+        src_pts=np.array([])
+        for tag in tags:
+            src_pts=np.append(src_pts,[int(tag.centre.x), int(tag.centre.y)])
+            if(src_pts.size>7):
+                break
+        print(src_pts)
+        src_pts=src_pts.reshape((4,2))
+            
+        dest_pts=np.array([[390,535],[890,535],[890,235],[390,235]])
+        self.camera.homography_matrix=cv2.findHomography(src_pts, dest_pts,0)[0]
         
+        #extrinsic matrix part
         
         self.status_message = "Calibration - Completed Calibration"
         self.camera.cameraCalibrated=True

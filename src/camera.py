@@ -41,6 +41,7 @@ class Camera():
         self.cameraCalibrated = False
         self.intrinsic_matrix = np.eye(3)
         self.extrinsic_matrix = np.eye(4)
+        self.homography_matrix=np.array([])
         self.last_click = np.array([0, 0])
         self.new_click = False
         self.rgb_click_points = np.zeros((5, 2), int)
@@ -236,8 +237,10 @@ class Camera():
                      (int(detect.corners[0].x), int(detect.corners[0].y)), BLUE, 2)
             
             
-
         self.TagImageFrame = modified_image
+        
+            
+        #TODO: use cv2.warpPerspective with the homography matrix to adjust the positions of the drawings 
         
         #add storing tags for other usage
         self.tag_detections=msg.detections
@@ -260,19 +263,8 @@ class ImageListener(Node):
   #homography part, added the if and else statement here          
         if(self.camera.cameraCalibrated==False):
             self.camera.VideoFrame = cv_image
-        else:
-            src_pts=np.array([])
-            for i in range(4):
-                src_pts=np.append(src_pts,[int(self.camera.tag_detections[i].centre.x), int(self.camera.tag_detections[i].centre.y),0])
-            
-            print(src_pts)
-            src_pts=src_pts.reshape((4,3))
-            print(src_pts)
-            dest_pts=np.matmul(src_pts,self.camera.intrinsic_matrix)
-            
-               
-            h=cv2.findHomography(src_pts, dest_pts,0)[0]   
-            new_img=cv2.warpPerspective(cv_image,h,(cv_image.shape[1],cv_image.shape[0]))
+        else:     
+            new_img=cv2.warpPerspective(cv_image,self.camera.homography_matrix,(cv_image.shape[1],cv_image.shape[0]))
             self.camera.VideoFrame=new_img
 
 
