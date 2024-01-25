@@ -209,6 +209,31 @@ class Camera():
         """
         modified_image = self.VideoFrame.copy()
         # Write your code here
+        RED = (0, 0, 255)
+        GREEN = (0, 255, 0)
+        BLUE = (255, 0, 0)
+        
+        for detection in msg.detections:
+            # locate center of apriltage
+            center = (int(detection.centre.x), int(detection.centre.y))
+            cv2.circle(modified_image, center, 5, RED, -1)
+        
+            # put the ids of the tag on the top right corner of the boxes
+            cv2.putText(modified_image, "ID: " + str(msg.detection.id), 
+                        (int(detection.centre.x + 30), int(detection.centre.y - 30)), cv2.FONT_HERSHEY_SIMPLEX, 1, BLUE, 2)
+            
+            # draw the block on the apriltag
+            cv2.line(modified_image, (int(detection.corners[0].x), int(detection.corners[0].y)), 
+                     (int(detection.corners[1].x), int(detection.corners[1].y)), GREEN, 2)
+            
+            cv2.line(modified_image, (int(detection.corners[1].x), int(detection.corners[1].y)), 
+                     (int(detection.corners[2].x), int(detection.corners[2].y)), GREEN, 2)
+            
+            cv2.line(modified_image, (int(detection.corners[2].x), int(detection.corners[2].y)), 
+                     (int(detection.corners[3].x), int(detection.corners[3].y)), GREEN, 2)
+            
+            cv2.line(modified_image, (int(detection.corners[3].x), int(detection.corners[3].y)),
+                     (int(detection.corners[0].x), int(detection.corners[0].y)), GREEN, 2)
 
         self.TagImageFrame = modified_image
 
