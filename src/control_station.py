@@ -24,22 +24,33 @@ from state_machine import StateMachine, StateMachineThread
 D2R = np.pi / 180.0
 R2D = 180.0 / np.pi
 
-# Measured values
-Xwc, Ywc, Zwc= -15, 135, 1050 #MEL: measured at dx=0, dy=32.5 cm, and dz=98 cm, then played with values to locate origin once scaling was good
-Alpha = (180 + 13.5) * D2R
 
-# Intrinsic matrix
-INTRINSIC_MATRIX = np.array([[902.187744140625, 0, 662.3499755859375],
-                              [0, 902.391357421875, 372.2278747558594],
-                              [0, 0 ,1]])
+## Intrinsic matrix (factory)
+# INTRINSIC_MATRIX = np.array([[902.187744140625, 0, 662.3499755859375],
+#                               [0, 902.391357421875, 372.2278747558594],
+#                               [0, 0 ,1]])
+# INV_INTRINSIC_MATRIX = np.linalg.inv(INTRINSIC_MATRIX)
+
+## Extrinsic matrix (manual)
+# MEL: measured at dx=0, dy=32.5 cm, and dz=98 cm, then played with values to locate origin once scaling was good
+# Xwc, Ywc, Zwc= -15, 135, 1050 
+# Alpha = (180 + 13.5) * D2R
+# EXTRINSIC_MATRIX = np.array([[1, 0, 0, Xwc], 
+#                              [0, np.cos(Alpha), -np.sin(Alpha), Ywc], 
+#                              [0, np.sin(Alpha), np.cos(Alpha), Zwc], 
+#                              [0, 0, 0, 1]])
+# INV_EXTRINSIC_MATRIX = np.linalg.inv(EXTRINSIC_MATRIX)
+
+# Intrinsic matrix (calibrated)
+INTRINSIC_MATRIX = np.array([[908.387912, 0, 658.42046],
+                             [0, 905.6369, 366.998088],
+                             [0, 0 ,1]])
 INV_INTRINSIC_MATRIX = np.linalg.inv(INTRINSIC_MATRIX)
 
-#Extrinsic matrix
-EXTRINSIC_MATRIX = np.array([[1, 0, 0, Xwc], 
-                             [0, np.cos(Alpha), -np.sin(Alpha), Ywc], 
-                             [0, np.sin(Alpha), np.cos(Alpha), Zwc], 
-                             [0, 0, 0, 1]])
-INV_EXTRINSIC_MATRIX = np.linalg.inv(EXTRINSIC_MATRIX)
+
+# Extrinsic matrix (cv2.solvepnp)
+# EXTRINSIC_MATRIX = self.camera.extrinsic_matrix
+# INV_EXTRINSIC_MATRIX = np.linalg.inv(EXTRINSIC_MATRIX)
 
 
 class Gui(QMainWindow):
@@ -252,6 +263,9 @@ class Gui(QMainWindow):
             camera_coordinate = z * np.matmul(INV_INTRINSIC_MATRIX, pixel_coordinate)#MEL: added z* and removed z from above line
             
             # camera frame -> world_frame 
+            EXTRINSIC_MATRIX = self.camera.extrinsic_matrix
+            print(EXTRINSIC_MATRIX)
+            INV_EXTRINSIC_MATRIX = np.linalg.inv(EXTRINSIC_MATRIX)
             camera_coordinate =  np.append(camera_coordinate, [[1]], axis=0) # add one to deal with homogeneous issue
             world_coordinate = np.matmul(INV_EXTRINSIC_MATRIX, camera_coordinate) 
             

@@ -209,41 +209,91 @@ class Camera():
                     id of the tag: detection.id
         """
         modified_image = self.VideoFrame.copy()
+        
         # Write your code here
+        
+        # add storing tags for other usage
+        self.tag_detections = msg.detections
+        
         RED = (255, 0, 0)
         GREEN = (0, 255, 0)
         BLUE = (0, 0, 255)
         
+        # for detect in msg.detections:
+        #     # locate center of apriltage
+        #     center = (int(detect.centre.x), int(detect.centre.y))
+        #     cv2.circle(modified_image, center, 3, RED, -1)
+        
+        #     # put the ids of the tag on the top right corner of the boxes
+        #     id_location = (int(detect.centre.x) + 30, int(detect.centre.y) - 30)
+        #     cv2.putText(modified_image, f"ID:{str(detect.id)}", id_location, cv2.FONT_HERSHEY_SIMPLEX, 1, GREEN, 2)
+            
+        #     # draw the block on the apriltag
+        #     cv2.line(modified_image, (int(detect.corners[0].x), int(detect.corners[0].y)), 
+        #              (int(detect.corners[1].x), int(detect.corners[1].y)), BLUE, 2)
+            
+        #     cv2.line(modified_image, (int(detect.corners[1].x), int(detect.corners[1].y)), 
+        #              (int(detect.corners[2].x), int(detect.corners[2].y)), BLUE, 2)
+            
+        #     cv2.line(modified_image, (int(detect.corners[2].x), int(detect.corners[2].y)), 
+        #              (int(detect.corners[3].x), int(detect.corners[3].y)), BLUE, 2)
+            
+        #     cv2.line(modified_image, (int(detect.corners[3].x), int(detect.corners[3].y)),
+        #              (int(detect.corners[0].x), int(detect.corners[0].y)), BLUE, 2)
+            
+        # # TODO: use cv2.warpPerspective with the homography matrix to adjust the positions of the drawings 
+        # if self.cameraCalibrated == True:
+        #     modified_image = cv2.warpPerspective(modified_image, self.homography_matrix,
+        #                                         (modified_image.shape[1], modified_image.shape[0]))\
         for detect in msg.detections:
-            # locate center of apriltage
-            center = (int(detect.centre.x), int(detect.centre.y))
-            cv2.circle(modified_image, center, 3, RED, -1)
+            if self.cameraCalibrated == False:
+                # locate center of apriltage
+                center = (int(detect.centre.x), int(detect.centre.y))
+                cv2.circle(modified_image, center, 3, RED, -1)
+            
+                # put the ids of the tag on the top right corner of the boxes
+                id_location = (int(detect.centre.x) + 20, int(detect.centre.y) - 20)
+                cv2.putText(modified_image, f"ID:{str(detect.id)}", id_location, cv2.FONT_HERSHEY_SIMPLEX, 1, GREEN, 2)
+                
+                # draw the block on the apriltag
+                cv2.line(modified_image, (int(detect.corners[0].x), int(detect.corners[0].y)), 
+                            (int(detect.corners[1].x), int(detect.corners[1].y)), BLUE, 2)
+                
+                cv2.line(modified_image, (int(detect.corners[1].x), int(detect.corners[1].y)), 
+                            (int(detect.corners[2].x), int(detect.corners[2].y)), BLUE, 2)
+                
+                cv2.line(modified_image, (int(detect.corners[2].x), int(detect.corners[2].y)), 
+                            (int(detect.corners[3].x), int(detect.corners[3].y)), BLUE, 2)
+                
+                cv2.line(modified_image, (int(detect.corners[3].x), int(detect.corners[3].y)),
+                            (int(detect.corners[0].x), int(detect.corners[0].y)), BLUE, 2)
+            else:
+                # projected centre
+                center = np.array([[detect.centre.x, detect.centre.y]], dtype='float32')
+                center = np.array([center])
+                transformed_center = cv2.perspectiveTransform(center, self.homography_matrix)[0][0]
+                cv2.circle(modified_image, (int(transformed_center[0]), int(transformed_center[1])), 3, RED, -1)
+
+                # projected ID
+                id_location = np.array([[detect.centre.x + 20, detect.centre.y - 20]], dtype='float32')
+                id_location = np.array([id_location])
+                transformed_id_location = cv2.perspectiveTransform(id_location, self.homography_matrix)[0][0]
+                cv2.putText(modified_image, f"ID:{str(detect.id)}", (int(transformed_id_location[0]), int(transformed_id_location[1])), cv2.FONT_HERSHEY_SIMPLEX, 1, GREEN, 2)
+            
+                # projected lines
+                for i in range(4):
+                    start_point = np.array([[detect.corners[i].x, detect.corners[i].y]], dtype='float32')
+                    start_point = np.array([start_point])
+                    transformed_start_point = cv2.perspectiveTransform(start_point, self.homography_matrix)[0][0]
+
+                    end_point = np.array([[detect.corners[(i+1)%4].x, detect.corners[(i+1)%4].y]], dtype='float32')
+                    end_point = np.array([end_point])
+                    transformed_end_point = cv2.perspectiveTransform(end_point, self.homography_matrix)[0][0]
+
+                    cv2.line(modified_image, (int(transformed_start_point[0]), int(transformed_start_point[1])),
+                            (int(transformed_end_point[0]), int(transformed_end_point[1])), BLUE, 2)  
         
-            # put the ids of the tag on the top right corner of the boxes
-            cv2.putText(modified_image, "ID:" + str(detect.id), 
-                        (int(detect.centre.x) + 30, int(detect.centre.y) - 30), cv2.FONT_HERSHEY_SIMPLEX, 1, GREEN, 2)
-            
-            # draw the block on the apriltag
-            cv2.line(modified_image, (int(detect.corners[0].x), int(detect.corners[0].y)), 
-                     (int(detect.corners[1].x), int(detect.corners[1].y)), BLUE, 2)
-            
-            cv2.line(modified_image, (int(detect.corners[1].x), int(detect.corners[1].y)), 
-                     (int(detect.corners[2].x), int(detect.corners[2].y)), BLUE, 2)
-            
-            cv2.line(modified_image, (int(detect.corners[2].x), int(detect.corners[2].y)), 
-                     (int(detect.corners[3].x), int(detect.corners[3].y)), BLUE, 2)
-            
-            cv2.line(modified_image, (int(detect.corners[3].x), int(detect.corners[3].y)),
-                     (int(detect.corners[0].x), int(detect.corners[0].y)), BLUE, 2)
-            
-            
         self.TagImageFrame = modified_image
-        
-            
-        #TODO: use cv2.warpPerspective with the homography matrix to adjust the positions of the drawings 
-        
-        #add storing tags for other usage
-        self.tag_detections=msg.detections
         
         
 class ImageListener(Node):
@@ -260,12 +310,13 @@ class ImageListener(Node):
         except CvBridgeError as e:
             print(e)
             
-  #homography part, added the if and else statement here          
-        if(self.camera.cameraCalibrated==False):
+        # homography part, added the if and else statement here          
+        if self.camera.cameraCalibrated == False:
             self.camera.VideoFrame = cv_image
         else:     
-            new_img=cv2.warpPerspective(cv_image,self.camera.homography_matrix,(cv_image.shape[1],cv_image.shape[0]))
-            self.camera.VideoFrame=new_img
+            projected_img = cv2.warpPerspective(cv_image,self.camera.homography_matrix,
+                                          (cv_image.shape[1],cv_image.shape[0]))
+            self.camera.VideoFrame = projected_img
 
 
 class TagDetectionListener(Node):
