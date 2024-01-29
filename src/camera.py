@@ -54,6 +54,7 @@ class Camera():
         """ block info """
         self.block_contours = np.array([])
         self.block_detections = np.array([])
+        self.modified_points = np.array([])
 
     def processVideoFrame(self):
         """!
@@ -285,11 +286,10 @@ class Camera():
                     start_point = np.array([[detect.corners[i].x, detect.corners[i].y]], dtype='float32')
                     start_point = np.array([start_point])
                     transformed_start_point = cv2.perspectiveTransform(start_point, self.homography_matrix)[0][0]
-
+                    
                     end_point = np.array([[detect.corners[(i+1)%4].x, detect.corners[(i+1)%4].y]], dtype='float32')
                     end_point = np.array([end_point])
                     transformed_end_point = cv2.perspectiveTransform(end_point, self.homography_matrix)[0][0]
-
                     cv2.line(modified_image, (int(transformed_start_point[0]), int(transformed_start_point[1])),
                             (int(transformed_end_point[0]), int(transformed_end_point[1])), BLUE, 2)  
         

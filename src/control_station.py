@@ -42,10 +42,10 @@ R2D = 180.0 / np.pi
 # INV_EXTRINSIC_MATRIX = np.linalg.inv(EXTRINSIC_MATRIX)
 
 # Intrinsic matrix (calibrated)
-INTRINSIC_MATRIX = np.array([[908.387912, 0, 658.42046],
-                             [0, 905.6369, 366.998088],
-                             [0, 0 ,1]])
-INV_INTRINSIC_MATRIX = np.linalg.inv(INTRINSIC_MATRIX)
+# INTRINSIC_MATRIX = np.array([[908.387912, 0, 658.42046],
+#                              [0, 905.6369, 366.998088],
+#                              [0, 0 ,1]])
+# INV_INTRINSIC_MATRIX = np.linalg.inv(INTRINSIC_MATRIX)
 
 
 # Extrinsic matrix (cv2.solvepnp)
@@ -258,14 +258,19 @@ class Gui(QMainWindow):
             self.ui.rdoutMousePixels.setText("(%.0f,%.0f,%.0f)" %
                                                 (pt.x(), pt.y(), z))
             
+            INTRINSIC_MATRIX = np.array([[908.387912, 0, 658.42046],
+                                         [0, 905.6369, 366.998088],
+                                         [0, 0 ,1]])
+            INV_INTRINSIC_MATRIX = np.linalg.inv(INTRINSIC_MATRIX)
+            
+            EXTRINSIC_MATRIX = self.camera.extrinsic_matrix
+            INV_EXTRINSIC_MATRIX = np.linalg.inv(EXTRINSIC_MATRIX)
+            
             # pixel frame -> camera frame 
             pixel_coordinate = np.array([[pt.x()], [pt.y()], [1]]) # x and y are in pixel and z/1000 in m
             camera_coordinate = z * np.matmul(INV_INTRINSIC_MATRIX, pixel_coordinate)#MEL: added z* and removed z from above line
             
-            # camera frame -> world_frame 
-            EXTRINSIC_MATRIX = self.camera.extrinsic_matrix
-            print(EXTRINSIC_MATRIX)
-            INV_EXTRINSIC_MATRIX = np.linalg.inv(EXTRINSIC_MATRIX)
+            # camera frame -> world_frame      
             camera_coordinate =  np.append(camera_coordinate, [[1]], axis=0) # add one to deal with homogeneous issue
             world_coordinate = np.matmul(INV_EXTRINSIC_MATRIX, camera_coordinate) 
             

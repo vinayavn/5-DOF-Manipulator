@@ -7,13 +7,13 @@ header:
 height: 720
 width: 1280
 distortion_model: plumb_bob
-d:
+d: # For "plumb_bob", the 5 parameters are: (k1, k2, t1, t2, k3).
 - 0.16670209169387817
 - -0.5199400186538696
 - -0.0008468938758596778
 - 0.00131043151486665
 - 0.4870024621486664
-k: # For "plumb_bob", the 5 parameters are: (k1, k2, t1, t2, k3).
+k: 
 - 902.187744140625
 - 0.0
 - 662.3499755859375
