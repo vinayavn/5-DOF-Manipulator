@@ -193,13 +193,13 @@ class StateMachine():
         
         self.status_message = "Calibration - Beginning Calibration"
         
-        # homography part
-        tags = self.camera.tag_detections # msg.detections ? 
+        #########  homography part ######### 
+        tags = self.camera.tag_detections 
         src_pts = np.array([])
         
         for tag in tags:
             src_pts = np.append(src_pts,[int(tag.centre.x), int(tag.centre.y)])
-            if src_pts.size > 7: # use four points
+            if src_pts.size > 7:
                 break
             
         print(src_pts)
@@ -210,21 +210,20 @@ class StateMachine():
         
         ######### extrinsic matrix part  #########
         # 3D object points at world frame
-        centers = [[-250, -25], [250, -25], [250, 275], [-250, 275]]
         objectPoints = []
 
-        for center in centers:
-            x, y = center
+        for tag in tags: 
+            x, y = tag
             objectPoints.append([x - 12.5, y - 12.5, 0])
             objectPoints.append([x + 12.5, y - 12.5, 0])
             objectPoints.append([x + 12.5, y + 12.5, 0])
             objectPoints.append([x - 12.5, y + 12.5, 0])
             
-        objectPoints = np.array(objectPoints, dtype = np.float64).reshape(16,3)   
+        objectPoints = np.array(objectPoints).reshape(16,3)   
         print(f'objectPoints: {objectPoints}')
               
-        # 2D point at pixel 
-        imagePoints = []
+        # 2D pixel point at image frame
+        pixelPoints = []
         
         for detect in self.camera.tag_detections:
             for i in range(4):
@@ -232,29 +231,22 @@ class StateMachine():
                 y = detect.corners[i].y
                 imagePoints.append([x, y])       
         
-        imagePoints = np.array(imagePoints, dtype = np.float64).reshape(16,2)
+        imagePoints = np.array(imagePoints).reshape(16,2)
         print(f'imagePoints: {imagePoints}')
         
         # intrinsic matrix 
-        cameraMatrix = np.array([[908.387912, 0, 658.42046],
-                                 [0, 905.6369, 366.998088],
-                                 [0, 0 ,1]])
-        
+        intrinsic_matrix = self.camera.intrinsic_matrix
         # ditortion parameter
-        distCoeffs = np.array([0.16670209169387817, -0.5199400186538696,
-                               -0.0008468938758596778, 0.00131043151486665, 0.4870024621486664])
-        
-        _, rvec, tvec = cv2.solvePnP(objectPoints, imagePoints, cameraMatrix, distCoeffs)
-        R, _ = cv2.Rodrigues(rvec)
-        
-        # extrinsic matrix 
-        e_matrix = np.zeros((4,4))
-        e_matrix[0:3, 0:3] = R   
-        e_matrix[0:3, 3:4] = tvec
-        e_matrix[-1][-1] = 1
+        distCoeffs = self.camera.disCoeffs
 
-        self.camera.extrinsic_matrix = e_matrix
-        # --------------------------------------------------------
+        # solvepnp - rotation matrix and translation vector of extrinsic matric
+        _, rvec, tvec = cv2.solvePnP(objectPoints, pixelPoints, intrinsic_matrix, distCoeffs)
+        R, _ = cv2.Rodrigues(rvec) # rvec (rotation vector) -> R (rotation matrix)
+        
+        self.camera.extrinsic_matrix[:3, :3] = R
+        self.camera.extrinsic_matrix[:3, 3] = tvec.ravel()
+        print(f'extrinsic_matrix: {self.camera.extrinsic_matrix}')
+        
         self.status_message = "Calibration - Completed Calibration"
         self.camera.cameraCalibrated = True
 

@@ -41,14 +41,13 @@ R2D = 180.0 / np.pi
 #                              [0, 0, 0, 1]])
 # INV_EXTRINSIC_MATRIX = np.linalg.inv(EXTRINSIC_MATRIX)
 
-# Intrinsic matrix (calibrated)
+## Intrinsic matrix (calibrated)
 # INTRINSIC_MATRIX = np.array([[908.387912, 0, 658.42046],
 #                              [0, 905.6369, 366.998088],
 #                              [0, 0 ,1]])
 # INV_INTRINSIC_MATRIX = np.linalg.inv(INTRINSIC_MATRIX)
 
-
-# Extrinsic matrix (cv2.solvepnp)
+## Extrinsic matrix (cv2.solvepnp)
 # EXTRINSIC_MATRIX = self.camera.extrinsic_matrix
 # INV_EXTRINSIC_MATRIX = np.linalg.inv(EXTRINSIC_MATRIX)
 
@@ -258,25 +257,21 @@ class Gui(QMainWindow):
             self.ui.rdoutMousePixels.setText("(%.0f,%.0f,%.0f)" %
                                                 (pt.x(), pt.y(), z))
             
-            INTRINSIC_MATRIX = np.array([[908.387912, 0, 658.42046],
-                                         [0, 905.6369, 366.998088],
-                                         [0, 0 ,1]])
-            INV_INTRINSIC_MATRIX = np.linalg.inv(INTRINSIC_MATRIX)
-            
-            EXTRINSIC_MATRIX = self.camera.extrinsic_matrix
-            INV_EXTRINSIC_MATRIX = np.linalg.inv(EXTRINSIC_MATRIX)
+            # inverse of intrinsic and extrinsic matrices
+            inv_intrinsic = np.linalg.inv(self.camrea.intrinsic_matrix)
+            inv_extrinsic = np.linalg.inv(self.camera.extrinsic_matrix)
             
             # pixel frame -> camera frame 
-            pixel_coordinate = np.array([[pt.x()], [pt.y()], [1]]) # x and y are in pixel and z/1000 in m
-            camera_coordinate = z * np.matmul(INV_INTRINSIC_MATRIX, pixel_coordinate)#MEL: added z* and removed z from above line
+            pixel_coordinate = np.array([[pt.x()], [pt.y()], [1]]) 
+            camera_coordinate = z * np.matmul(inv_intrinsic, pixel_coordinate)
             
-            # camera frame -> world_frame      
-            camera_coordinate =  np.append(camera_coordinate, [[1]], axis=0) # add one to deal with homogeneous issue
-            world_coordinate = np.matmul(INV_EXTRINSIC_MATRIX, camera_coordinate) 
+            # camera frame -> world frame      
+            camera_coordinate =  np.append(camera_coordinate, [[1]], axis=0) 
+            world_coordinate = np.matmul(inv_extrinsic, camera_coordinate) 
             
             # show x, y and z coordinate in mm at GUI
             self.ui.rdoutMouseWorld.setText("(%.0f,%.0f,%.0f)" %
-                                            (world_coordinate[0], world_coordinate[1], world_coordinate[2]))
+            (world_coordinate[0], world_coordinate[1], world_coordinate[2]))
             
 
     def calibrateMousePress(self, mouse_event):

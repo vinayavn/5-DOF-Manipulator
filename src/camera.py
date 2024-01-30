@@ -39,8 +39,13 @@ class Camera():
 
         # mouse clicks & calibration variables
         self.cameraCalibrated = False
-        self.intrinsic_matrix = np.eye(3)
+        # self.intrinsic_matrix = np.eye(3)
+        self.intrinsic_matrix = np.array([[908.387912, 0, 658.42046],
+                                          [0, 905.6369, 366.998088],
+                                          [0, 0 ,1]])
         self.extrinsic_matrix = np.eye(4)
+        self.disCoeffs = np.array([0.16670209169387817, -0.5199400186538696,
+                               -0.0008468938758596778, 0.00131043151486665, 0.4870024621486664])
         self.homography_matrix=np.array([])
         self.last_click = np.array([0, 0])
         self.new_click = False
@@ -216,9 +221,9 @@ class Camera():
         # add storing tags for other usage
         self.tag_detections = msg.detections
         
-        RED = (255, 0, 0)
-        GREEN = (0, 255, 0)
-        BLUE = (0, 0, 255)
+        # RED = (255, 0, 0)
+        # GREEN = (0, 255, 0)
+        # BLUE = (0, 0, 255)
         
         # for detect in msg.detections:
         #     # locate center of apriltage
@@ -246,6 +251,11 @@ class Camera():
         # if self.cameraCalibrated == True:
         #     modified_image = cv2.warpPerspective(modified_image, self.homography_matrix,
         #                                         (modified_image.shape[1], modified_image.shape[0]))\
+        RED = (255, 0, 0)
+        GREEN = (0, 255, 0)
+        BLUE = (0, 0, 255)
+        
+        
         for detect in msg.detections:
             if self.cameraCalibrated == False:
                 # locate center of apriltage
@@ -254,7 +264,7 @@ class Camera():
             
                 # put the ids of the tag on the top right corner of the boxes
                 id_location = (int(detect.centre.x) + 20, int(detect.centre.y) - 20)
-                cv2.putText(modified_image, f"ID:{str(detect.id)}", id_location, cv2.FONT_HERSHEY_SIMPLEX, 1, GREEN, 2)
+                cv2.putText(modified_image, f'ID:{str(detect.id)}', id_location, cv2.FONT_HERSHEY_SIMPLEX, 1, GREEN, 2)
                 
                 # draw the block on the apriltag
                 cv2.line(modified_image, (int(detect.corners[0].x), int(detect.corners[0].y)), 
@@ -279,11 +289,11 @@ class Camera():
                 id_location = np.array([[detect.centre.x + 20, detect.centre.y - 20]], dtype='float32')
                 id_location = np.array([id_location])
                 transformed_id_location = cv2.perspectiveTransform(id_location, self.homography_matrix)[0][0]
-                cv2.putText(modified_image, f"ID:{str(detect.id)}", (int(transformed_id_location[0]), int(transformed_id_location[1])), cv2.FONT_HERSHEY_SIMPLEX, 1, GREEN, 2)
+                cv2.putText(modified_image, f'ID:{str(detect.id)}', (int(transformed_id_location[0]), int(transformed_id_location[1])), cv2.FONT_HERSHEY_SIMPLEX, 1, GREEN, 2)
             
                 # projected lines
                 for i in range(4):
-                    start_point = np.array([[detect.corners[i].x, detect.corners[i].y]], dtype='float32')
+                    start_point = np.array([[detect.corners[i].x, detect.corners[i].y]], dtype='float32') 
                     start_point = np.array([start_point])
                     transformed_start_point = cv2.perspectiveTransform(start_point, self.homography_matrix)[0][0]
                     
