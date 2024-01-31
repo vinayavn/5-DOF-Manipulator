@@ -202,11 +202,28 @@ class Camera():
                     (hint: use the cv2.circle function to draw circles on the image)
         """
         pass
-        # self.GridFrame=self.VideoFrame.copy()
+        grid_image=self.VideoFrame.copy()
         # # transforming from world frame to pixel frame
         # # as far as we can tell, (pixel coord) = homography^-1*K*(1/z)*H*(world coord)
-        # grid_trans=np.append(self.grid_points, ([0]),axis=1)
-        # grid_trans=np.matmul(self.extrinsic_matrix, )
+        
+        #reshaping self.grid_points to be more usable
+        x,y= self.grid_points[0,:,:], self.grid_points[1,:,:]
+        world=np.array([x.flatten(),y.flatten()]).T
+        world=np.column_stack((world,np.zeros(world.shape[0]),np.ones(world.shape[0])))
+
+        #transformation from world coordinates to warped camera view pixel coordinates
+        warp=np.matmul(self.extrinsic_matrix,world.T)
+        warp/=self.extrinsic_matrix[2,3]#should be divided by the same z we multiply by when finding world frame coords
+        warp=np.matmul(self.intrinsic_matrix,warp[:3])
+        warp=np.matmul(self.homography_matrix,warp)
+        
+        #drawing the dots at vertices
+        PURPLE=(255,0,255)
+        for i in range(warp.shape[0]):
+            center=(int(warp[i][0]),int(warp[i][1]))
+            cv2.circle(self.GridFrame,center,3,PURPLE,-1)
+
+        self.GridFrame=grid_image
 
 
 
