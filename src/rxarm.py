@@ -208,9 +208,13 @@ class RXArm(InterbotixManipulatorXS):
 
         @return     The EE pose as [x, y, z, phi] or as needed.
         """
+        ee_pose = [0, 0, 0, 0]
         
+        # T = FK_dh(self.dh_params, ,)
+        # pose = get_pose_from_T(T)
+        # ee_pose = [pose[0], pose[1], pose[2], pose[5]]
         
-        return [0, 0, 0, 0]
+        return ee_pose
 
     @_ensure_initialized
     def get_wrist_pose(self):
