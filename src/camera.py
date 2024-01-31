@@ -202,11 +202,11 @@ class Camera():
                     (hint: use the cv2.circle function to draw circles on the image)
         """
         pass
-        self.GridFrame=self.VideoFrame.copy()
-        # transforming from world frame to pixel frame
-        # as far as we can tell, (pixel coord) = homography^-1*K*(1/z)*H*(world coord)
-        grid_trans=np.append(self.grid_points, ([0]),axis=1)
-        grid_trans=np.matmul(self.extrinsic_matrix, )
+        # self.GridFrame=self.VideoFrame.copy()
+        # # transforming from world frame to pixel frame
+        # # as far as we can tell, (pixel coord) = homography^-1*K*(1/z)*H*(world coord)
+        # grid_trans=np.append(self.grid_points, ([0]),axis=1)
+        # grid_trans=np.matmul(self.extrinsic_matrix, )
 
 
 
@@ -230,7 +230,6 @@ class Camera():
         RED = (255, 0, 0)
         GREEN = (0, 255, 0)
         BLUE = (0, 0, 255)
-        
         
         for detect in msg.detections:
             if self.cameraCalibrated == False:

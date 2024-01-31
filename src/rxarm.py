@@ -86,7 +86,7 @@ class RXArm(InterbotixManipulatorXS):
         self.dh_config_file = dh_config_file
         if (dh_config_file is not None):
             self.dh_params = RXArm.parse_dh_param_file(dh_config_file)
-        #POX params
+        # POX params
         self.M_matrix = []
         self.S_list = []
 
@@ -208,6 +208,8 @@ class RXArm(InterbotixManipulatorXS):
 
         @return     The EE pose as [x, y, z, phi] or as needed.
         """
+        
+        
         return [0, 0, 0, 0]
 
     @_ensure_initialized

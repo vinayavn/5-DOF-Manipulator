@@ -194,17 +194,14 @@ class StateMachine():
         self.status_message = "Calibration - Beginning Calibration"
         
         #########  homography part ######### 
-        tags = self.camera.tag_detections 
         src_pts = np.array([])
         
-        for tag in tags:
+        for tag in self.camera.tag_detections:
             src_pts = np.append(src_pts,[int(tag.centre.x), int(tag.centre.y)])
             if src_pts.size > 7:
                 break
-            
-        print(src_pts)
-        src_pts=src_pts.reshape((4,2))
-            
+
+        src_pts=src_pts.reshape((4,2)) 
         dest_pts = np.array([[390,535],[890,535],[890,235],[390,235]])
         self.camera.homography_matrix = cv2.findHomography(src_pts, dest_pts, 0)[0]
         
@@ -212,24 +209,23 @@ class StateMachine():
         # 3D object points at world frame
         objectPoints = []
 
-        for tag in self.camera.tag_locations: 
-            x, y = tag
+        for center in self.camera.tag_locations: 
+            x, y = center
             objectPoints.append([x - 12.5, y - 12.5, 0])
             objectPoints.append([x + 12.5, y - 12.5, 0])
             objectPoints.append([x + 12.5, y + 12.5, 0])
             objectPoints.append([x - 12.5, y + 12.5, 0])
             
         objectPoints = np.array(objectPoints).reshape(16,3)     
-        print(f'objectPoints: {objectPoints}')
               
         # 2D pixel point at image frame
         
         imagePoints = []
         # transformed_point = np.array([])
-        for detect in self.camera.tag_detections: 
+        for tag in self.camera.tag_detections: 
             for i in range(4):
-                x = detect.corners[i].x
-                y = detect.corners[i].y
+                x = tag.corners[i].x
+                y = tag.corners[i].y
                 imagePoints.append([x, y])       
         imagePoints = np.array(imagePoints).reshape(16,2)
         
@@ -244,7 +240,6 @@ class StateMachine():
         
         self.camera.extrinsic_matrix[:3, :3] = R
         self.camera.extrinsic_matrix[:3, 3] = tvec.ravel()
-        print(f'extrinsic_matrix: {self.camera.extrinsic_matrix}')
         
         self.status_message = "Calibration - Completed Calibration"
         self.camera.cameraCalibrated = True
