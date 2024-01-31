@@ -253,16 +253,25 @@ class Gui(QMainWindow):
         """
         pt = mouse_event.pos()
         if self.camera.DepthFrameRaw.any() != 0:
-            z = self.camera.DepthFrameRaw[pt.y()][pt.x()]
+            if(self.camera.cameraCalibrated==True):
+                DepthFrameWarped=cv2.warpPerspective(self.camera.DepthFrameRaw,self.camera.homography_matrix, 
+                                                 (self.camera.DepthFrameRaw.shape[1],self.camera.DepthFrameRaw.shape[0]))
+            
+                z = DepthFrameWarped[pt.y()][pt.x()]
+            else:
+                z=self.camera.DepthFrameRaw[pt.y()][pt.x()]
             self.ui.rdoutMousePixels.setText("(%.0f,%.0f,%.0f)" %
                                                 (pt.x(), pt.y(), z))
             
             # inverse of intrinsic and extrinsic matrices
-            inv_intrinsic = np.linalg.inv(self.camrea.intrinsic_matrix)
+            inv_intrinsic = np.linalg.inv(self.camera.intrinsic_matrix)
             inv_extrinsic = np.linalg.inv(self.camera.extrinsic_matrix)
             
             # pixel frame -> camera frame 
             pixel_coordinate = np.array([[pt.x()], [pt.y()], [1]]) 
+            if(self.camera.cameraCalibrated==True):
+                pixel_coordinate=np.matmul(np.linalg.inv(self.camera.homography_matrix),pixel_coordinate)
+                pixel_coordinate/=pixel_coordinate[2]
             camera_coordinate = z * np.matmul(inv_intrinsic, pixel_coordinate)
             
             # camera frame -> world frame      

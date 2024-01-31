@@ -202,6 +202,14 @@ class Camera():
                     (hint: use the cv2.circle function to draw circles on the image)
         """
         pass
+        self.GridFrame=self.VideoFrame.copy()
+        # transforming from world frame to pixel frame
+        # as far as we can tell, (pixel coord) = homography^-1*K*(1/z)*H*(world coord)
+        grid_trans=np.append(self.grid_points, ([0]),axis=1)
+        grid_trans=np.matmul(self.extrinsic_matrix, )
+
+
+
      
     def drawTagsInRGBImage(self, msg):
         """
@@ -216,41 +224,9 @@ class Camera():
         """
         modified_image = self.VideoFrame.copy()
         
-        # Write your code here
-        
         # add storing tags for other usage
         self.tag_detections = msg.detections
         
-        # RED = (255, 0, 0)
-        # GREEN = (0, 255, 0)
-        # BLUE = (0, 0, 255)
-        
-        # for detect in msg.detections:
-        #     # locate center of apriltage
-        #     center = (int(detect.centre.x), int(detect.centre.y))
-        #     cv2.circle(modified_image, center, 3, RED, -1)
-        
-        #     # put the ids of the tag on the top right corner of the boxes
-        #     id_location = (int(detect.centre.x) + 30, int(detect.centre.y) - 30)
-        #     cv2.putText(modified_image, f"ID:{str(detect.id)}", id_location, cv2.FONT_HERSHEY_SIMPLEX, 1, GREEN, 2)
-            
-        #     # draw the block on the apriltag
-        #     cv2.line(modified_image, (int(detect.corners[0].x), int(detect.corners[0].y)), 
-        #              (int(detect.corners[1].x), int(detect.corners[1].y)), BLUE, 2)
-            
-        #     cv2.line(modified_image, (int(detect.corners[1].x), int(detect.corners[1].y)), 
-        #              (int(detect.corners[2].x), int(detect.corners[2].y)), BLUE, 2)
-            
-        #     cv2.line(modified_image, (int(detect.corners[2].x), int(detect.corners[2].y)), 
-        #              (int(detect.corners[3].x), int(detect.corners[3].y)), BLUE, 2)
-            
-        #     cv2.line(modified_image, (int(detect.corners[3].x), int(detect.corners[3].y)),
-        #              (int(detect.corners[0].x), int(detect.corners[0].y)), BLUE, 2)
-            
-        # # TODO: use cv2.warpPerspective with the homography matrix to adjust the positions of the drawings 
-        # if self.cameraCalibrated == True:
-        #     modified_image = cv2.warpPerspective(modified_image, self.homography_matrix,
-        #                                         (modified_image.shape[1], modified_image.shape[0]))\
         RED = (255, 0, 0)
         GREEN = (0, 255, 0)
         BLUE = (0, 0, 255)

@@ -212,27 +212,26 @@ class StateMachine():
         # 3D object points at world frame
         objectPoints = []
 
-        for tag in tags: 
+        for tag in self.camera.tag_locations: 
             x, y = tag
             objectPoints.append([x - 12.5, y - 12.5, 0])
             objectPoints.append([x + 12.5, y - 12.5, 0])
             objectPoints.append([x + 12.5, y + 12.5, 0])
             objectPoints.append([x - 12.5, y + 12.5, 0])
             
-        objectPoints = np.array(objectPoints).reshape(16,3)   
+        objectPoints = np.array(objectPoints).reshape(16,3)     
         print(f'objectPoints: {objectPoints}')
               
         # 2D pixel point at image frame
-        pixelPoints = []
         
-        for detect in self.camera.tag_detections:
+        imagePoints = []
+        # transformed_point = np.array([])
+        for detect in self.camera.tag_detections: 
             for i in range(4):
                 x = detect.corners[i].x
                 y = detect.corners[i].y
                 imagePoints.append([x, y])       
-        
         imagePoints = np.array(imagePoints).reshape(16,2)
-        print(f'imagePoints: {imagePoints}')
         
         # intrinsic matrix 
         intrinsic_matrix = self.camera.intrinsic_matrix
@@ -240,7 +239,7 @@ class StateMachine():
         distCoeffs = self.camera.disCoeffs
 
         # solvepnp - rotation matrix and translation vector of extrinsic matric
-        _, rvec, tvec = cv2.solvePnP(objectPoints, pixelPoints, intrinsic_matrix, distCoeffs)
+        _, rvec, tvec = cv2.solvePnP(objectPoints, imagePoints, intrinsic_matrix, distCoeffs)
         R, _ = cv2.Rodrigues(rvec) # rvec (rotation vector) -> R (rotation matrix)
         
         self.camera.extrinsic_matrix[:3, :3] = R
