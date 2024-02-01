@@ -56,6 +56,7 @@ class Camera():
         self.grid_points = np.array(np.meshgrid(self.grid_x_points, self.grid_y_points))
         self.tag_detections = np.array([])
         self.tag_locations=np.array([[-250, -25], [250, -25], [250, 275], [-250,275],[0,325]])
+        self.planar_coefs=np.array([])
         """ block info """
         self.block_contours = np.array([])
         self.block_detections = np.array([])
@@ -230,7 +231,7 @@ class Camera():
             PURPLE=(255,0,255)
             for i in range(warp.shape[1]):
                 center=(int(warp[0][i]),int(warp[1][i]))
-                cv2.circle(grid_image,center,3,PURPLE,-1)
+                cv2.circle(grid_image,center, 3, PURPLE, -1)
             self.GridFrame=grid_image
             
 

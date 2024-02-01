@@ -278,6 +278,13 @@ class Gui(QMainWindow):
             camera_coordinate =  np.append(camera_coordinate, [[1]], axis=0) 
             world_coordinate = np.matmul(inv_extrinsic, camera_coordinate) 
             
+            
+            #using plane solved for during calibration to fix z offset to be very small
+            if(self.camera.cameraCalibrated==True): 
+                A,B,C,D=self.camera.planar_coefs
+                offset_z=(-1*D-A*world_coordinate[0]-B*world_coordinate[1])/C
+                world_coordinate[2]-=offset_z
+            
             # show x, y and z coordinate in mm at GUI
             self.ui.rdoutMouseWorld.setText("(%.0f,%.0f,%.0f)" %
             (world_coordinate[0], world_coordinate[1], world_coordinate[2]))
