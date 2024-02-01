@@ -212,19 +212,21 @@ class Camera():
            
             
             # transformation from world coordinates to warped camera view pixel coordinates
-            warp=np.matmul(self.extrinsic_matrix,world.T)            
-            #warp/=925#come back to this on Thursday
+            #first we multiply by extrinsic matrix to get from world frame to camera frame
+            warp=np.matmul(self.extrinsic_matrix, world.T)   
             
-            
+            #multiplying by intrinsic matrix to get from camera to image frame
             warp=np.matmul(self.intrinsic_matrix,warp[:3])
+            
+            #then multiply by homography matrix to get from image frame to warped frame displayed in gui
             warp=np.matmul(self.homography_matrix,warp)
             
+            #divide by third row fully get to correct pixel values for grid points
             x_coords=np.divide(warp[0],warp[2])
             y_coords=np.divide(warp[1],warp[2])
-
             warp=np.row_stack((x_coords,y_coords,np.ones((1,x_coords.size))))
             
-            # drawing the dots at vertices
+            # drawing the dots at vertices, in a lovely shade of magenta
             PURPLE=(255,0,255)
             for i in range(warp.shape[1]):
                 center=(int(warp[0][i]),int(warp[1][i]))
