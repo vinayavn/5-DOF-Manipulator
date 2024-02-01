@@ -194,40 +194,53 @@ class StateMachine():
         self.status_message = "Calibration - Beginning Calibration"
         
         #########  homography part ######### 
+        #assembling a list of the locations of the apriltags in the image frame
         src_pts = np.array([])
-        
         for tag in self.camera.tag_detections:
             src_pts = np.append(src_pts,[int(tag.centre.x), int(tag.centre.y)])
             if src_pts.size > 7:
                 break
-
         src_pts=src_pts.reshape((4,2)) 
+        
+        #destination points are where we want those tag centers to be moved to by the homography transform
         dest_pts = np.array([[390,535],[890,535],[890,235],[390,235]])
+        
+        #finding homography matrix by use of the apriltag current locations and where we want them in the image frame
         self.camera.homography_matrix = cv2.findHomography(src_pts, dest_pts, 0)[0]
         
         ######### extrinsic matrix part  #########
         # 3D object points at world frame
         objectPoints = []
 
-        for center in self.camera.tag_locations: 
+        #variables for changing things up when operating on the platform apriltag
+        #5th tag should be located at (0,325)
+        platform_tracker=0
+        z=0
+        for center in self.camera.tag_locations:  
             x, y = center
-            objectPoints.append([x - 12.5, y - 12.5, 0])
-            objectPoints.append([x + 12.5, y - 12.5, 0])
-            objectPoints.append([x + 12.5, y + 12.5, 0])
-            objectPoints.append([x - 12.5, y + 12.5, 0])
-            
-        objectPoints = np.array(objectPoints).reshape(16,3)     
+            #if we are operating on the 5th apriltag:
+            if(platform_tracker>3):
+                #height is measured at 155.7 mm
+                z=155.7
+            platform_tracker+=1
+            #known locations of corners of apriltags
+            objectPoints.append([x - 12.5, y - 12.5, z])
+            objectPoints.append([x + 12.5, y - 12.5, z])
+            objectPoints.append([x + 12.5, y + 12.5, z])
+            objectPoints.append([x - 12.5, y + 12.5, z])
+               
+        objectPoints = np.array(objectPoints).reshape(20,3)     
               
         # 2D pixel point at image frame
-        
         imagePoints = []
-        # transformed_point = np.array([])
+        
+        #now we gather a list of the image-view locations of the apriltags
         for tag in self.camera.tag_detections: 
             for i in range(4):
                 x = tag.corners[i].x
                 y = tag.corners[i].y
                 imagePoints.append([x, y])       
-        imagePoints = np.array(imagePoints).reshape(16,2)
+        imagePoints = np.array(imagePoints).reshape(20,2)
         
         # intrinsic matrix 
         intrinsic_matrix = self.camera.intrinsic_matrix
@@ -235,12 +248,13 @@ class StateMachine():
         distCoeffs = self.camera.disCoeffs
 
         # solvepnp - rotation matrix and translation vector of extrinsic matric
-        _, rvec, tvec = cv2.solvePnP(objectPoints, imagePoints, intrinsic_matrix, distCoeffs)
+        _, rvec, tvec = cv2.solvePnP(objectPoints, imagePoints, intrinsic_matrix, distCoeffs, flags=cv2.SOLVEPNP_ITERATIVE)
         R, _ = cv2.Rodrigues(rvec) # rvec (rotation vector) -> R (rotation matrix)
         
+        #assembling extrinsic matrix
         self.camera.extrinsic_matrix[:3, :3] = R
         self.camera.extrinsic_matrix[:3, 3] = tvec.ravel()
-        
+        print(self.camera.extrinsic_matrix)
         self.status_message = "Calibration - Completed Calibration"
         self.camera.cameraCalibrated = True
 

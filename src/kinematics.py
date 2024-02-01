@@ -70,9 +70,9 @@ def get_transform_from_dh(a, alpha, d, theta):
     @return     The 4x4 transformation matrix.
     """
     t = np.array([[np.cos(theta), -np.sin(theta), 0, a],
-                   [np.sin(theta) * np.cos(alpha), np.cos(theta) * np.cos(alpha), -np.sin(alpha), -np.sin(alpha) * d],
-                   [np.sin(theta) * np.sin(alpha), np.cos(theta) * np.sin(alpha), np.cos(alpha), np.cos(alpha) * d],
-                   [0, 0, 0, 1]])
+                  [np.sin(theta) * np.cos(alpha), np.cos(theta) * np.cos(alpha), -np.sin(alpha), -np.sin(alpha) * d],
+                  [np.sin(theta) * np.sin(alpha), np.cos(theta) * np.sin(alpha), np.cos(alpha), np.cos(alpha) * d],
+                  [0, 0, 0, 1]])
     
     return t
 

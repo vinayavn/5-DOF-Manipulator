@@ -55,11 +55,10 @@ class Camera():
         self.grid_y_points = np.arange(-175, 525, 50)
         self.grid_points = np.array(np.meshgrid(self.grid_x_points, self.grid_y_points))
         self.tag_detections = np.array([])
-        self.tag_locations=np.array([[-250, -25], [250, -25], [250, 275], [-250,275]])
+        self.tag_locations=np.array([[-250, -25], [250, -25], [250, 275], [-250,275],[0,325]])
         """ block info """
         self.block_contours = np.array([])
         self.block_detections = np.array([])
-        self.modified_points = np.array([])
 
     def processVideoFrame(self):
         """!
@@ -210,12 +209,20 @@ class Camera():
             x,y= self.grid_points[0,:,:], self.grid_points[1,:,:]
             world=np.array([x.flatten(),y.flatten()]).T
             world=np.column_stack((world,np.zeros(world.shape[0]),np.ones(world.shape[0])))
-
+           
+            
             # transformation from world coordinates to warped camera view pixel coordinates
             warp=np.matmul(self.extrinsic_matrix,world.T)            
-            warp/=925#come back to this on Thursday
+            #warp/=925#come back to this on Thursday
+            
+            
             warp=np.matmul(self.intrinsic_matrix,warp[:3])
             warp=np.matmul(self.homography_matrix,warp)
+            
+            x_coords=np.divide(warp[0],warp[2])
+            y_coords=np.divide(warp[1],warp[2])
+
+            warp=np.row_stack((x_coords,y_coords,np.ones((1,x_coords.size))))
             
             # drawing the dots at vertices
             PURPLE=(255,0,255)

@@ -210,7 +210,7 @@ class RXArm(InterbotixManipulatorXS):
         """
         ee_pose = [0, 0, 0, 0]
         
-        # T = FK_dh(self.dh_params, ,)
+        # T = FK_dh(self.dh_params, self.rxarm.position_fb, self.num_joints)
         # pose = get_pose_from_T(T)
         # ee_pose = [pose[0], pose[1], pose[2], pose[5]]
         

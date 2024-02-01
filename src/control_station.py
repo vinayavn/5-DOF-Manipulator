@@ -254,12 +254,12 @@ class Gui(QMainWindow):
         pt = mouse_event.pos()
         if self.camera.DepthFrameRaw.any() != 0:
             if(self.camera.cameraCalibrated==True):
-                DepthFrameWarped=cv2.warpPerspective(self.camera.DepthFrameRaw,self.camera.homography_matrix, 
+                DepthFrameWarped = cv2.warpPerspective(self.camera.DepthFrameRaw,self.camera.homography_matrix, 
                                                  (self.camera.DepthFrameRaw.shape[1],self.camera.DepthFrameRaw.shape[0]))
             
                 z = DepthFrameWarped[pt.y()][pt.x()]
             else:
-                z=self.camera.DepthFrameRaw[pt.y()][pt.x()]
+                z = self.camera.DepthFrameRaw[pt.y()][pt.x()]
             self.ui.rdoutMousePixels.setText("(%.0f,%.0f,%.0f)" %
                                                 (pt.x(), pt.y(), z))
             
