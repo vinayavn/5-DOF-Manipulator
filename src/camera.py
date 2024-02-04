@@ -210,8 +210,7 @@ class Camera():
             x,y= self.grid_points[0,:,:], self.grid_points[1,:,:]
             world=np.array([x.flatten(),y.flatten()]).T
             world=np.column_stack((world,np.zeros(world.shape[0]),np.ones(world.shape[0])))
-           
-            
+              
             # transformation from world coordinates to warped camera view pixel coordinates
             #first we multiply by extrinsic matrix to get from world frame to camera frame
             warp=np.matmul(self.extrinsic_matrix, world.T)   
@@ -233,11 +232,6 @@ class Camera():
                 center=(int(warp[0][i]),int(warp[1][i]))
                 cv2.circle(grid_image,center, 3, PURPLE, -1)
             self.GridFrame=grid_image
-            
-
-        
-
-
 
      
     def drawTagsInRGBImage(self, msg):

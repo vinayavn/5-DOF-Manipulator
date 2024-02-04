@@ -66,7 +66,10 @@ class RXArm(InterbotixManipulatorXS):
 
         @param      dh_config_file  The configuration file that defines the DH parameters for the robot
         """
-        super().__init__(robot_model="rx200")
+        # Call the constructor in the parent class InterbotixManipulatorXS, 
+        # and then specify this instance as the "rx200" model robot
+        super().__init__(robot_model="rx200") 
+        
         self.joint_names = self.arm.group_info.joint_names
         self.num_joints = 5
         # Gripper
@@ -208,12 +211,20 @@ class RXArm(InterbotixManipulatorXS):
 
         @return     The EE pose as [x, y, z, phi] or as needed.
         """
-        ee_pose = [0, 0, 0, 0]
+        # get joint angle and dh parameters
+        joint_positions = np.array(self.get_positions())
+        dh_params = np.array(self.get_dh_parameters())
+        num_joints = 5
+        print(f"Joint positions: \n {joint_positions}")
+        print(f"DH parameters: \n {dh_params}")
+        # calculate foward kinematics and its pose
+        T = FK_dh(dh_params, joint_positions, num_joints)
+        pose = get_pose_from_T(T)
+        pose.tolist()
         
-        # T = FK_dh(self.dh_params, self.position_fb, self.num_joints)
-        # pose = get_pose_from_T(T)
-        # ee_pose = [pose[0], pose[1], pose[2], pose[4]]
-        
+        # return [x, y, z, phi]
+        ee_pose = [pose[0], pose[1], pose[2], pose[4]]
+       
         return ee_pose
 
     @_ensure_initialized

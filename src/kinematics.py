@@ -44,7 +44,6 @@ def FK_dh(dh_params, joint_angles, link):
 
     @return     a transformation matrix representing the pose of the desired link
     """
-    print(dh_params)
     for i in range(link):
         a, alpha, d, theta = dh_params[i]
         theta += joint_angles[i]  # Incorporate joint angle into theta
