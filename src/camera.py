@@ -181,9 +181,45 @@ class Camera():
 
                     TODO: Implement your block detector here. You will need to locate blocks in 3D space and put their XYZ
                     locations in self.block_detections
-        """
+        """ 
         pass
-
+        # if self.cameraCalibrated==True:
+        #     cap_video=self.VideoFrame.copy()
+        #     dep_frame=self.DepthFrameRGB.copy()
+        #     while cap_video.isOpened():
+        #         ret_video, video_frame = cap_video.read()
+        #         ret_depth, depth_frame = dep_frame.read() 
+        #         if not ret_video or not ret_depth:
+        #             break
+            
+        #         gray_depth = cv2.cvtColor(depth_frame,cv2.COLOR_BGR2GRAY)
+        #         _, depth_thresh = cv2.treshold(gray_depth,127,255,cv2.THRESH_BINARY)
+            
+        #         contours, _ = cv2.findContours(depth_thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            
+        #         for contour in contours:
+        #             x,y,z,h = cv2.boundingRect(contour)
+        #             depth_roi = np.mean(gray_depth[y:y+h, x:x+z])
+        #             z_coord = depth_roi
+        #             x_coord = (x + z / 2)
+        #             y_coord = (y + z / 2)
+        #             self.block_detections=np.empty((0,3), dtype=float)
+        #             self.block_detections=np.append(self.block_detections,[[x_coord,y_coord,z_coord]],axis=0)
+        #             print("checking whether working", "X : ",x_coord,"Y :",y_coord,"Z : ",z_coord)
+        #             cv2.rectangle(cap_video, (x,y), (x + z, y +h ), (0,255,0),2)
+        #     cv2.imshow('block detect',cap_video)
+        
+        # # if cv2.waitKey(25) & 0xFF == ord('q') :
+        # #     break
+        # self.TagImageFrame = cap_video
+    
+    
+        
+        
+        
+        
+        
+        
     def detectBlocksInDepthImage(self):
         """!
         @brief      Detect blocks from depth

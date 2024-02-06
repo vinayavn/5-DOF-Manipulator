@@ -86,9 +86,9 @@ class RXArm(InterbotixManipulatorXS):
         self.effort_fb = None
         # DH Params
         self.dh_params = []
-        self.dh_config_file = dh_config_file
-        if (dh_config_file is not None):
-            self.dh_params = RXArm.parse_dh_param_file(dh_config_file)
+        self.dh_config_file = r'../config/rx200_dh.csv'
+        if (self.dh_config_file is not None):
+            self.dh_params = self.parse_dh_param_file()
         # POX params
         self.M_matrix = []
         self.S_list = []
@@ -212,13 +212,11 @@ class RXArm(InterbotixManipulatorXS):
         @return     The EE pose as [x, y, z, phi] or as needed.
         """
         # get joint angle and dh parameters
-        joint_positions = np.array(self.get_positions())
-        dh_params = np.array(self.get_dh_parameters())
-        num_joints = 5
-        print(f"Joint positions: \n {joint_positions}")
-        print(f"DH parameters: \n {dh_params}")
+        dh_params = self.get_dh_parameters()   # (5,4) np.array
+        joint_angles = self.get_positions() # (5,) np.array
+
         # calculate foward kinematics and its pose
-        T = FK_dh(dh_params, joint_positions, num_joints)
+        T = FK_dh(dh_params, joint_angles, link = 5)
         pose = get_pose_from_T(T)
         pose.tolist()
         
