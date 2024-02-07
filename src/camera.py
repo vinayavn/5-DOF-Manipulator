@@ -55,7 +55,7 @@ class Camera():
         self.grid_y_points = np.arange(-175, 525, 50)
         self.grid_points = np.array(np.meshgrid(self.grid_x_points, self.grid_y_points))
         self.tag_detections = np.array([])
-        self.tag_locations=np.array([[-250, -25], [250, -25], [250, 275], [-250,275],[0,325]])
+        self.tag_locations=np.array([[-250, -25], [250, -25], [250, 275], [-250,275],[12.5,337.5]])
         self.planar_coefs=np.array([])
         """ block info """
         self.block_contours = np.array([])

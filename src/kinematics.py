@@ -69,27 +69,17 @@ def get_transform_from_dh(a, alpha, d, theta):
 
     @return     The 4x4 transformation matrix.
     """
-    # t1 = np.array([[np.cos(theta), -np.sin(theta), 0, 0],
-    #                [np.sin(theta), np.cos(theta), 0, 0],
-    #                [0, 0, 1, d],
-    #                [0, 0, 0, 1]])
+    t1 = np.array([[np.cos(theta), -np.sin(theta), 0, 0],
+                   [np.sin(theta), np.cos(theta), 0, 0],
+                   [0, 0, 1, d],
+                   [0, 0, 0, 1]])
     
-    # t2 = np.array([[1, 0, 0, a],
-    #                [0, np.cos(alpha), -np.sin(alpha),0],
-    #                [0, np.sin(alpha), np.cos(alpha), 0],
-    #                [0, 0, 0, 1]])
+    t2 = np.array([[1, 0, 0, a],
+                   [0, np.cos(alpha), -np.sin(alpha),0],
+                   [0, np.sin(alpha), np.cos(alpha), 0],
+                   [0, 0, 0, 1]])
     
-    # t = np.matmul(t1, t2) 
-    
-    # t = np.array([[np.cos(theta), -np.sin(theta), 0, a],
-    #               [np.sin(theta) * np.cos(alpha), np.cos(theta) * np.cos(alpha), -np.sin(alpha), -np.sin(alpha) * d],
-    #               [np.sin(theta) * np.sin(alpha), np.cos(theta) * np.sin(alpha), np.cos(alpha), np.cos(alpha) * d],
-    #               [0, 0, 0, 1]])
-    
-    t = np.array([[np.cos(theta), -np.sin(theta)*np.cos(alpha), np.sin(theta)*np.sin(alpha), a*np.cos(theta)],
-                  [np.sin(theta), np.cos(theta)*np.cos(alpha), -np.cos(theta)*np.sin(alpha), a*np.sin(theta)],
-                  [0, np.sin(alpha), np.cos(alpha), d],
-                  [0, 0, 0, 1]])
+    t = np.matmul(t1, t2) 
     
     return t
 
@@ -117,7 +107,9 @@ def get_euler_angles_from_T(T):
         y = np.arctan2(sy, T[2,2])
         z2 = np.arctan2(-T[0,1], T[0,0])
 
-    return np.array([z1, y, z2])
+    euler_angles = np.array([z1, y, z2])
+    
+    return euler_angles
 
 
 def get_pose_from_T(T):
@@ -130,7 +122,7 @@ def get_pose_from_T(T):
 
     @return     The pose vector from T.
     """
-    position = T[0:3, 3] / 1000
+    position = T[0:3, 3]
     euler_angles = get_euler_angles_from_T(T)
     pose = np.concatenate((position, euler_angles))
     

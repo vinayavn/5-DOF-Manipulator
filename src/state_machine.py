@@ -220,26 +220,31 @@ class StateMachine():
             #if we are operating on the 5th apriltag:
             if(platform_tracker>3):
                 #height is measured at 155.7 mm
-                z=155.7
+                z=153.2
+                if(len(self.camera.tag_detections)<=4):
+                    break
             platform_tracker+=1
             #known locations of corners of apriltags
             objectPoints.append([x - 12.5, y - 12.5, z])
             objectPoints.append([x + 12.5, y - 12.5, z])
             objectPoints.append([x + 12.5, y + 12.5, z])
             objectPoints.append([x - 12.5, y + 12.5, z])
-               
-        objectPoints = np.array(objectPoints).reshape(20,3)     
+        
+        objectPoints = np.array(objectPoints)   
               
         # 2D pixel point at image frame
         imagePoints = []
         
         #now we gather a list of the image-view locations of the apriltags
+        
         for tag in self.camera.tag_detections: 
             for i in range(4):
                 x = tag.corners[i].x
                 y = tag.corners[i].y
-                imagePoints.append([x, y])       
-        imagePoints = np.array(imagePoints).reshape(20,2)
+                imagePoints.append([x, y])
+      
+        imagePoints = np.array(imagePoints)
+
         
         # intrinsic matrix 
         intrinsic_matrix = self.camera.intrinsic_matrix

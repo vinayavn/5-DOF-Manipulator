@@ -214,14 +214,17 @@ class RXArm(InterbotixManipulatorXS):
         # get joint angle and dh parameters
         dh_params = self.get_dh_parameters()   # (5,4) np.array
         joint_angles = self.get_positions() # (5,) np.array
-
+        # change sign to DH convention
+        # joint_angles[1] = -joint_angles[1]
+        # joint_angles[2] = -joint_angles[2]
+        # joint_angles[3] = -joint_angles[3]        
+        
         # calculate foward kinematics and its pose
         T = FK_dh(dh_params, joint_angles, link = 5)
-        pose = get_pose_from_T(T)
-        pose.tolist()
+        pose = get_pose_from_T(T)       
         
         # return [x, y, z, phi]
-        ee_pose = [pose[0], pose[1], pose[2], pose[4]]
+        ee_pose = [pose[0], pose[1], pose[2], pose[3]*R2D, pose[4]*R2D, pose[5]*R2D]
        
         return ee_pose
 
