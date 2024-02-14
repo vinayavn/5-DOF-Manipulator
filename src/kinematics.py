@@ -8,6 +8,7 @@ There are some functions to start with, you may need to implement a few more
 import numpy as np
 # expm is a matrix exponential function
 from scipy.linalg import expm
+from scipy.spatial.transform import Rotation as R
 
 
 def clamp(angle):
@@ -95,20 +96,9 @@ def get_euler_angles_from_T(T):
 
     @return     The euler angles from T.
     """
-    sy = np.sqrt(T[2,2]**2 + T[2,1]**2)
+    r = R.from_matrix(T[:3,:3])
+    euler_angles = r.as_euler('ZYZ', degrees=False)
 
-    singular = sy < 1e-6
-    if not singular:
-        z1 = np.arctan2(T[1,2], T[0,2])
-        y = np.arctan2(sy, T[2,2])
-        z2 = np.arctan2(T[2,1], -T[2,0])
-    else:
-        z1 = 0
-        y = np.arctan2(sy, T[2,2])
-        z2 = np.arctan2(-T[0,1], T[0,0])
-
-    euler_angles = np.array([z1, y, z2])
-    
     return euler_angles
 
 

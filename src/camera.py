@@ -182,37 +182,65 @@ class Camera():
                     TODO: Implement your block detector here. You will need to locate blocks in 3D space and put their XYZ
                     locations in self.block_detections
         """ 
-        pass
-        # if self.cameraCalibrated==True:
-        #     cap_video=self.VideoFrame.copy()
-        #     dep_frame=self.DepthFrameRGB.copy()
-        #     while cap_video.isOpened():
-        #         ret_video, video_frame = cap_video.read()
-        #         ret_depth, depth_frame = dep_frame.read() 
-        #         if not ret_video or not ret_depth:
-        #             break
+        colors = list((
+        {'id': 'loworange', 'color': (0, 77, 145)},
+        {'id': 'highorange', 'color': (74, 113, 207)},
+        {'id': 'lowred', 'color': (2, 14, 120)},
+        {'id': 'highred', 'color': (70, 62, 207)},
+        {'id': 'lowyellow', 'color': (14, 104, 140)},
+        {'id': 'highyellow', 'color': (70, 255, 255)},
+        {'id': 'lowgreen', 'color': (34, 61, 34)},
+        {'id': 'highgreen', 'color': (113, 147, 81)},
+        {'id': 'lowblue', 'color': (95, 56, 0)},
+        {'id': 'highblue', 'color': (151, 117, 37)},
+        {'id': 'lowviolet', 'color': (62, 36, 26)},
+        {'id': 'highviolet', 'color': (106, 66, 63)}))
+        colorsgiven = list((
+        {'id': 'red', 'color': (10, 10, 127)},
+        {'id': 'orange', 'color': (30, 75, 150)},
+        {'id': 'yellow', 'color': (30, 150, 200)},
+        {'id': 'green', 'color': (20, 60, 20)},
+        {'id': 'blue', 'color': (100, 50, 0)},
+        {'id': 'violet', 'color': (100, 40, 80)}))
+
+        capture_video=self.VideoFrame.copy()
+            # print(capture_video.shape)
+        depth_video=self.DepthFrameRaw.copy()  
+            # print(depth_video.shape)
             
-        #         gray_depth = cv2.cvtColor(depth_frame,cv2.COLOR_BGR2GRAY)
-        #         _, depth_thresh = cv2.treshold(gray_depth,127,255,cv2.THRESH_BINARY)
+        lower = 903
+        upper = 960
+        mask = np.zeros_like(depth_video, dtype=np.uint8)
+        cv2.rectangle(mask, (175,50),(1120,680),255, cv2.FILLED)
+        cv2.rectangle(mask, (550,375),(723,680),0, cv2.FILLED)
+            #
+        cv2.rectangle(capture_video, (175,50),(1120,680),(255,0,0), 2)
+        cv2.rectangle(capture_video, (550,375),(723,680),(255,0,0), 2)
+        capture_gray = cv2.cvtColor(capture_video,cv2.COLOR_BGR2GRAY)
             
-        #         contours, _ = cv2.findContours(depth_thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            # edges = cv2.Canny(capture_gray,50,100)
+            # edges_bgr = cv2.cvtColor(edges, cv2.COLOR_GRAY2BGR)
+            # capture_video=edges_bgr
+            # capture_video.set(cv2.CAP_PROP_FPS, 30)
             
-        #         for contour in contours:
-        #             x,y,z,h = cv2.boundingRect(contour)
-        #             depth_roi = np.mean(gray_depth[y:y+h, x:x+z])
-        #             z_coord = depth_roi
-        #             x_coord = (x + z / 2)
-        #             y_coord = (y + z / 2)
-        #             self.block_detections=np.empty((0,3), dtype=float)
-        #             self.block_detections=np.append(self.block_detections,[[x_coord,y_coord,z_coord]],axis=0)
-        #             print("checking whether working", "X : ",x_coord,"Y :",y_coord,"Z : ",z_coord)
-        #             cv2.rectangle(cap_video, (x,y), (x + z, y +h ), (0,255,0),2)
-        #     cv2.imshow('block detect',cap_video)
+        threshold = cv2.bitwise_and(cv2.inRange(depth_video,lower,upper),mask)
         
-        # # if cv2.waitKey(25) & 0xFF == ord('q') :
-        # #     break
-        # self.TagImageFrame = cap_video
-    
+        contours , _ = cv2.findContours(threshold,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(capture_video,contours,-1,(0,255,255),3)
+        self.VideoFrame = capture_video
+        self.DepthFrameRaw = depth_video
+
+        
+    def retrieve_area_color(data, contour, labels):
+        mask = np.zeros(data.shape[:2], dtype="uint8")
+        cv2.drawContours(mask, [contour], -1, 255, -1)
+        mean = cv2.mean(data, mask=mask)[:3]
+        min_dist = (np.inf, None)
+        for label in labels:
+            d = np.linalg.norm(label["color"] - np.array(mean))
+            if d < min_dist[0]:
+                min_dist = (d, label["id"])
+        return min_dist[1]
     
         
         
@@ -268,6 +296,97 @@ class Camera():
                 center=(int(warp[0][i]),int(warp[1][i]))
                 cv2.circle(grid_image,center, 3, PURPLE, -1)
             self.GridFrame=grid_image
+            
+    
+    
+    
+    # def helperfunction(self):
+        
+    #         K = self.intrinsic_matrix
+    #         T_i = self.extrinsic_matrix
+    #         T_f = np.array([[1,0,0,0]
+    #                     [0,-1,0,0]
+    #                     [0,0,-1,1000],
+    #                     [0,0,0,1]])
+    #         scale_factor=1.2
+    #         rgb_img = self.VideoFrame.copy()
+    #         h, w = self.rgb_img.shape[:2]
+            
+    #         # Calculate the relative transformation matrix between the initial and final camera poses
+    #         T_relative = np.dot(T_f, np.linalg.inv(T_i))
+            
+    #         # Compute the new projection matrix for the RGB image
+    #         P_new = np.dot(K, T_relative[:3, :3])
+    #         P_inv = np.linalg.inv(P_new)
+            
+    #         # Compute the homography for RGB image
+    #         H_rgb = np.dot(P_new, np.linalg.inv(K))
+            
+    #         # Create a larger canvas for RGB
+    #         enlarged_h_rgb, enlarged_w_rgb = int(h * scale_factor), int(w * scale_factor)
+            
+    #         # Warp the RGB image using the computed homography onto the larger canvas
+    #         warped_rgb = cv2.warpPerspective(rgb_img, H_rgb, (enlarged_w_rgb, enlarged_h_rgb))
+            
+    #         # For the depth values, we first transform them to 3D points, apply the T_relative transformation, and then project them back to depth values
+    #         # Back-project to 3D camera coordinates
+    #         u = np.repeat(np.arange(w)[None, :], h, axis=0)
+    #         v = np.repeat(np.arange(h)[:, None], w, axis=1)
+            
+    #         Z = self.DepthFrameRaw
+    #         X = (u - K[0,2]) * Z / K[0,0]
+    #         Y = (v - K[1,2]) * Z / K[1,1]
+            
+    #         # Homogeneous coordinates in the camera frame
+    #         points_camera_frame = np.stack((X, Y, Z, np.ones_like(Z)), axis=-1)
+            
+    #         # Apply the relative transformation to the depth points
+    #         points_transformed = np.dot(points_camera_frame, T_relative.T)
+            
+    #         # Project back to depth values
+    #         depth_transformed = points_transformed[..., 2]
+            
+    #         # Create a larger canvas for depth
+    #         enlarged_h_depth, enlarged_w_depth = int(h * scale_factor), int(w * scale_factor)
+            
+    #         # Use the same homography as RGB for depth
+    #         warped_depth = cv2.warpPerspective(depth_transformed, H_rgb, (enlarged_w_depth, enlarged_h_depth))
+            
+    #         return warped_rgb, warped_depth 
+           
+    def  contour_detection(self):
+        
+        #  if self.cameraCalibrated == True :  
+            capture_video=self.VideoFrame
+            # print(capture_video.shape)
+            depth_video=self.DepthFrameRaw
+            # print(depth_video) 
+            # print(depth_video.shape)
+            # capture_video, depth_video = self.helperfunction()
+            lower = 870
+            upper = 951
+            mask = np.zeros_like(depth_video, dtype=np.uint8)
+            cv2.rectangle(mask, (175,50),(1120,680),255, cv2.FILLED)
+            cv2.rectangle(mask, (550,375),(723,680),0, cv2.FILLED)
+            #
+            cv2.rectangle(capture_video, (175,50),(1120,680),(255,0,0), 2)
+            cv2.rectangle(capture_video, (550,375),(723,680),(255,0,0), 2)
+            capture_gray = cv2.cvtColor(capture_video,cv2.COLOR_BGR2GRAY)
+            
+            # edges = cv2.Canny(capture_gray,50,100)
+            # edges_bgr = cv2.cvtColor(edges, cv2.COLOR_GRAY2BGR)
+            # capture_video=edges_bgr
+            # capture_video.set(cv2.CAP_PROP_FPS, 30)
+            
+            threshold = cv2.bitwise_and(cv2.inRange(depth_video,lower,upper),mask)
+            # self.VideoFrame=threshold
+            contours , _ = cv2.findContours(threshold,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
+    
+           
+            cv2.drawContours(capture_video,contours,-1,(0,255,255),3)
+           
+            # self.VideoFrame = capture_video
+            self.DepthFrameRaw = depth_video
 
      
     def drawTagsInRGBImage(self, msg):
@@ -449,6 +568,8 @@ class VideoThread(QThread):
                 depth_frame = self.camera.convertQtDepthFrame()
                 tag_frame = self.camera.convertQtTagImageFrame()
                 self.camera.projectGridInRGBImage()
+                # # #adding call function to contour_detection
+                self.camera.contour_detection()
                 grid_frame = self.camera.convertQtGridFrame()
                 if ((rgb_frame != None) & (depth_frame != None)):
                     self.updateFrame.emit(
