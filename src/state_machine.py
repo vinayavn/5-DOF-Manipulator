@@ -259,6 +259,7 @@ class StateMachine():
         self.camera.extrinsic_matrix[:3, :3] = R
         self.camera.extrinsic_matrix[:3, 3] = tvec.ravel()
         
+        print(self.camera.extrinsic_matrix)
         ###### z offset plane solving ######
         #first, we grab 3 apriltag detections to solve our plane
         image_view=np.array([])

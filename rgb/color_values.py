@@ -8,7 +8,7 @@ def nothing(x):
 cap = cv2.VideoCapture(0)
 
 
-image_path = 'rgb1.png'
+image_path = 'rgb2.png'
 image = cv2.imread(image_path)
 #print(image)
 #ret, image = cap.read()

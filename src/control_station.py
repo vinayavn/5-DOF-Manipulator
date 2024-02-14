@@ -260,7 +260,7 @@ class Gui(QMainWindow):
             
             # show x, y and z coordinate in mm at GUI
             self.ui.rdoutMouseWorld.setText("(%.0f,%.0f,%.0f)" %
-            (world_coordinate[0], world_coordinate[1], world_coordinate[2]+8))
+            (world_coordinate[0], world_coordinate[1], world_coordinate[2]))
             
 
     def calibrateMousePress(self, mouse_event):
