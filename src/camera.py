@@ -55,11 +55,24 @@ class Camera():
         self.grid_y_points = np.arange(-175, 525, 50)
         self.grid_points = np.array(np.meshgrid(self.grid_x_points, self.grid_y_points))
         self.tag_detections = np.array([])
+        #known locs of tags for calibration
         self.tag_locations=np.array([[-250, -25], [250, -25], [250, 275], [-250,275],[12.5,337.5]])
+        #stores plane eq for smoothing out z offset
         self.planar_coefs=np.array([])
         """ block info """
         self.block_contours = np.array([])
         self.block_detections = np.array([])
+        self.colors= list((
+            {'id': 'red', 'color': (0, 170, 110)},
+            {'id': 'red', 'color': (180, 170, 110)},
+            {'id': 'orange', 'color': (7, 200, 150)},
+            {'id': 'yellow', 'color': (25, 200, 200)},
+            {'id': 'green', 'color': (70, 200, 200)},
+            {'id': 'blue', 'color': (105, 200, 200)},
+            {'id': 'violet', 'color': (140, 200, 200)})
+        )#some of these need to be tuned just a little bit still, 
+         #and our current color labeling only uses H
+        self.font = cv2.FONT_HERSHEY_SIMPLEX
 
     def processVideoFrame(self):
         """!
@@ -175,75 +188,110 @@ class Camera():
         """
         pass
 
-    def blockDetector(self):
+    def blockDetector(self, frame):
         """!
         @brief      Detect blocks from rgb
 
                     TODO: Implement your block detector here. You will need to locate blocks in 3D space and put their XYZ
                     locations in self.block_detections
         """ 
-        colors = list((
-        {'id': 'loworange', 'color': (0, 77, 145)},
-        {'id': 'highorange', 'color': (74, 113, 207)},
-        {'id': 'lowred', 'color': (2, 14, 120)},
-        {'id': 'highred', 'color': (70, 62, 207)},
-        {'id': 'lowyellow', 'color': (14, 104, 140)},
-        {'id': 'highyellow', 'color': (70, 255, 255)},
-        {'id': 'lowgreen', 'color': (34, 61, 34)},
-        {'id': 'highgreen', 'color': (113, 147, 81)},
-        {'id': 'lowblue', 'color': (95, 56, 0)},
-        {'id': 'highblue', 'color': (151, 117, 37)},
-        {'id': 'lowviolet', 'color': (62, 36, 26)},
-        {'id': 'highviolet', 'color': (106, 66, 63)}))
-        colorsgiven = list((
-        {'id': 'red', 'color': (10, 10, 127)},
-        {'id': 'orange', 'color': (30, 75, 150)},
-        {'id': 'yellow', 'color': (30, 150, 200)},
-        {'id': 'green', 'color': (20, 60, 20)},
-        {'id': 'blue', 'color': (100, 50, 0)},
-        {'id': 'violet', 'color': (100, 40, 80)}))
-
-        capture_video=self.VideoFrame.copy()
-            # print(capture_video.shape)
-        depth_video=self.DepthFrameRaw.copy()  
-            # print(depth_video.shape)
-            
+        self.block_detections=np.array([])      
+        depth_data=self.DepthFrameRaw.copy() 
+        depth_data=cv2.warpPerspective(depth_data,self.camera.homography_matrix,
+                            (depth_data.shape[1],depth_data.shape[0])) 
+        hsv_img=cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+        cnt_img=frame.copy()    
         lower = 903
         upper = 960
-        mask = np.zeros_like(depth_video, dtype=np.uint8)
-        cv2.rectangle(mask, (175,50),(1120,680),255, cv2.FILLED)
-        cv2.rectangle(mask, (550,375),(723,680),0, cv2.FILLED)
-            #
-        cv2.rectangle(capture_video, (175,50),(1120,680),(255,0,0), 2)
-        cv2.rectangle(capture_video, (550,375),(723,680),(255,0,0), 2)
-        capture_gray = cv2.cvtColor(capture_video,cv2.COLOR_BGR2GRAY)
-            
-            # edges = cv2.Canny(capture_gray,50,100)
-            # edges_bgr = cv2.cvtColor(edges, cv2.COLOR_GRAY2BGR)
-            # capture_video=edges_bgr
-            # capture_video.set(cv2.CAP_PROP_FPS, 30)
-            
-        threshold = cv2.bitwise_and(cv2.inRange(depth_video,lower,upper),mask)
-        
-        contours , _ = cv2.findContours(threshold,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
-        cv2.drawContours(capture_video,contours,-1,(0,255,255),3)
-        self.VideoFrame = capture_video
-        self.DepthFrameRaw = depth_video
 
+        #masking out robot arm base, this needs some tuning
+        mask = np.zeros_like(depth_data, dtype=np.uint8)
+        cv2.rectangle(mask, (275,120),(1100,720), 255, cv2.FILLED)
+        cv2.rectangle(mask, (575,414),(723,720), 0, cv2.FILLED)
+        cv2.rectangle(cnt_img, (275,120),(1100,720), (255, 0, 0), 2)
+        cv2.rectangle(cnt_img, (575,414),(723,720), (255, 0, 0), 2)
+
+        #this is a binary image that is the result of (mask && inside our depth range)
+        thresh = cv2.bitwise_and(cv2.inRange(depth_data, lower, upper), mask)
+
+        #this is the contours which are colored white in thresh
+        contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(cnt_img, contours, -1, (0,255,255), thickness=1)
+
+        #for each block in the frame, we want some information
+        for contour in contours:
+            color = self.retrieve_area_color(hsv_img, contour, self.colors)
+            theta = cv2.minAreaRect(contour)[2]
+            M = cv2.moments(contour)
+            if(M['m00']!=0):
+                cx = int(M['m10']/M['m00'])
+                cy = int(M['m01']/M['m00'])
+            else:
+                cx = int(M['m10']/.0001)
+                cy = int(M['m01']/.0001)
+            self.block_detections=np.append(self.block_detections,[(cx,cy),theta])    
+
+            #labelling blocks in image frame
+            cv2.putText(cnt_img, color, (cx-30, cy+40), self.font, 1.0, (0,0,0), thickness=2)
+            cv2.putText(cnt_img, str(int(theta)), (cx, cy), self.font, 0.5, (255,255,255), thickness=2)
+
+        return cnt_img
         
-    def retrieve_area_color(data, contour, labels):
-        mask = np.zeros(data.shape[:2], dtype="uint8")
-        cv2.drawContours(mask, [contour], -1, 255, -1)
-        mean = cv2.mean(data, mask=mask)[:3]
-        min_dist = (np.inf, None)
-        for label in labels:
-            d = np.linalg.norm(label["color"] - np.array(mean))
-            if d < min_dist[0]:
-                min_dist = (d, label["id"])
-        return min_dist[1]
+        
+
+
+    #previous version of the function that I didn't want to delete just in case 
+
+    # def retrieve_area_color(data, contour, labels):
+    #     mask = np.zeros(data.shape[:2], dtype="uint8")
+    #     cv2.drawContours(mask, [contour], -1, 255, -1)
+    #     mean = cv2.mean(data, mask=mask)[:3]
+    #     min_dist = (np.inf, None)
+    #     for label in labels:
+    #         d = np.linalg.norm(label["color"] - np.array(mean))
+    #         if d < min_dist[0]:
+    #             min_dist = (d, label["id"])
+    #     return min_dist[1]
+        
+    def circular_mean(self, angles, degrees=False):
+        """
+        @brief    helper func for retrieve_area_color that finds circular mean of all values in "angles",
+                  assumed to be a list of Hue values
+        """
+        if degrees:
+            angles=np.deg2rad(angles)
+        sinsum=np.sum(np.sin(angles))
+        cossum=np.sum(np.cos(angles))
+        return np.arctan2(sinsum,cossum)    
+    
     
         
-        
+    def retrieve_area_color(self, data, contour, labels):
+        """
+        @brief expects an HSV image, "data", a contour detailing where the blocks are, 
+                and a list of appropriate labels
+        """
+        #masking out anything that isn't the current contour
+        mask = np.zeros(data.shape[:2], dtype="uint8")
+        cv2.drawContours(mask, [contour], -1, 255, -1)
+
+        #here, we use the circular mean function to get the average hue value for the block
+        #this helps prevent red=0 and red=180 wraparound from being a problem
+        rows,cols=np.where(mask==255)
+        pixels=list(zip(rows,cols))
+        pixel_colors=[data[row,col][0] for row,col in pixels]
+        H_mean=self.circular_mean(pixel_colors*2,degrees=True)
+        H_mean=np.rad2deg(H_mean)
+        H_mean=H_mean if H_mean<=360 else H_mean-360
+
+        #finding the color label with a hue value closest to the current block
+        min_dist = (np.inf,None)
+        for label in labels:
+            d = label["color"][0] - H_mean
+            if abs(d) < abs(min_dist[0]):
+                min_dist = (d, label["id"])
+            print(min_dist)
+        return min_dist[1]     
         
         
         
@@ -478,7 +526,8 @@ class ImageListener(Node):
             self.camera.VideoFrame = cv_image
         else:     
             projected_img = cv2.warpPerspective(cv_image,self.camera.homography_matrix,
-                                          (cv_image.shape[1],cv_image.shape[0]))
+                            (cv_image.shape[1],cv_image.shape[0]))
+            projected_img= self.BlockDetector(frame=projected_img)
             self.camera.VideoFrame = projected_img
 
 
