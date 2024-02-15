@@ -63,34 +63,42 @@ class Camera():
         self.block_contours = np.array([])
         self.block_detections = np.array([])
         self.colors= list((
-            {'id': 'red', 'color': (0, 170, 110)},
-            {'id': 'red', 'color': (180, 170, 110)},
-            {'id': 'orange', 'color': (7, 200, 150)},
-            {'id': 'yellow', 'color': (25, 200, 200)},
-            {'id': 'green', 'color': (70, 200, 200)},
-            {'id': 'blue', 'color': (105, 200, 200)},
-            {'id': 'violet', 'color': (140, 200, 200)})
+            {'id': 'red', 'color': (0, 170, 100)},
+            {'id': 'red2', 'color': (175, 170, 100)},
+            {'id': 'orange', 'color': (10, 180, 170)},
+            {'id': 'yellow', 'color': (24, 184, 173)},
+            {'id': 'green', 'color': (74, 135, 105)},
+            {'id': 'blue', 'color': (104, 200, 107)},
+            {'id': 'violet', 'color': (113, 120, 95)})
         )#some of these need to be tuned just a little bit still, 
          #and our current color labeling only uses H
+        self.s_low=38
+        self.v_low=32
+        self.s_high=255
+        self.v_high=255
+
+        self.h_low= [0,60,100,170,20]
+        self.h_high=[35,80,150,180,30]
+
         self.font = cv2.FONT_HERSHEY_SIMPLEX
-        self.blockRefresh=0
 
     def processVideoFrame(self):
         """!
         @brief      Process a video frame
         """
         #move camera perspective to line up with platform
-        virtual_rgb,virtual_depth=self.virtualCamera()     
+        #virtual_rgb,virtual_depth=self.virtualCamera()     
         #align apriltags with center of gui screen for rgb and depth
-        projected_img = cv2.warpPerspective(virtual_rgb,self.homography_matrix,
-                        (virtual_rgb.shape[1],virtual_rgb.shape[0]))
-        projected_depth=cv2.warpPerspective(virtual_depth,self.homography_matrix,
-                        (virtual_depth.shape[1],virtual_depth.shape[0]))
+        rgb_img=self.VideoFrame.copy()
+        depth_img=self.DepthFrameRaw.copy()
+        projected_img = cv2.warpPerspective(rgb_img,self.homography_matrix,
+                        (rgb_img.shape[1],rgb_img.shape[0]))
+        projected_depth=cv2.warpPerspective(depth_img,self.homography_matrix,
+                        (depth_img.shape[1],depth_img.shape[0]))
         #run block detection 
-        projected_img= self.blockDetector(frame=projected_img, depth_data=projected_depth)
+        projected_img= self.blockDetector(frame=projected_img)
         self.VideoFrame = projected_img
-        self.DepthFrameRaw = projected_depth
-        
+        #self.DepthFrameRaw = projected_depth
         
 
     def ColorizeDepthFrame(self):
@@ -200,39 +208,58 @@ class Camera():
         """
         pass
 
-    def blockDetector(self, frame,depth_data):
+    def blockDetector(self, frame):
         """!
         @brief      Detect blocks from rgb
 
                     TODO: Implement your block detector here. You will need to locate blocks in 3D space and put their XYZ
                     locations in self.block_detections
         """ 
-        self.block_detections=np.array([])      
+        
+        block_det=np.array([])
+        # self.block_detections=np.empty((0,4))     
         
         #cnt_img,depth_data=self.virtualCamera()
         #hsv_img=cv2.cvtColor(cnt_img, cv2.COLOR_BGR2HSV)
         
         
-        depth_data=cv2.warpPerspective(depth_data,self.homography_matrix,
-                            (depth_data.shape[1],depth_data.shape[0])) 
-        hsv_img=cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+        #depth_data=cv2.warpPerspective(depth_data,self.homography_matrix,
+         #                   (depth_data.shape[1],depth_data.shape[0])) 
+        hsv_img=cv2.cvtColor(frame, cv2.COLOR_RGB2HSV)
         cnt_img=frame.copy()    
-        lower = 850
-        upper = 1200
+        
 
         #masking out robot arm base, this needs some tuning
-        mask = np.zeros_like(depth_data, dtype=np.uint8)
+        mask = np.zeros_like(hsv_img[:,:,0], dtype=np.uint8)
         cv2.rectangle(mask, (140,35),(1140,685), 255, cv2.FILLED)
         cv2.rectangle(mask, (565,435),(715,685), 0, cv2.FILLED)
 
         #this is a binary image that is the result of (mask && inside our depth range)
-        thresh = cv2.bitwise_and(cv2.inRange(depth_data, lower, upper), mask)
+        thresh=np.zeros_like(hsv_img[:,:,0], dtype=np.uint8)
 
-        kernel=np.ones((5,5),np.uint8)
-        thresh=cv2.erode(thresh, kernel, iterations=1)  
-        thresh=cv2.dilate(thresh,kernel,iterations=1)
+        for i in range(len(self.h_low)):
+            curr_color=cv2.inRange(hsv_img,(self.h_low[i],self.s_low,self.v_low),(self.h_high[i],self.s_high,self.v_high))
+            thresh=cv2.bitwise_or(curr_color,thresh)
         
-        cv2.imshow('thresh', thresh)
+        #cv2.imshow('thresh',thresh)    
+
+        thresh=cv2.bitwise_and(thresh,mask)
+
+        
+        # experimenting with canny filter, doesnt seem to help much
+        canny=cv2.Canny(cnt_img,100,300)
+        canny=cv2.bitwise_not(canny)
+        thresh=cv2.bitwise_and(canny, thresh)
+        
+        kernel=np.ones((5,5),np.uint8)
+        thresh=cv2.erode(thresh, kernel, iterations=2)  
+        thresh=cv2.dilate(thresh,kernel,iterations=3)
+        thresh=cv2.erode(thresh, kernel, iterations=1) 
+        self.characterize_color(hsv_img,thresh)
+        
+        
+        
+        cv2.imshow('thresh',thresh)   
         
         #this is the contours which are colored white in thresh
         self.block_contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -241,7 +268,11 @@ class Camera():
         #for each block in the frame, we want some information
         for contour in self.block_contours:
             color = self.retrieve_area_color(hsv_img, contour, self.colors)
+            centre_x , centre_y=cv2.minAreaRect(contour)[0]
             theta = cv2.minAreaRect(contour)[2]
+            block_det=np.append(block_det,[int(centre_x),int(centre_y),theta,color])
+            # self.block_detections=self.block_detections.reshape(-1,4)
+            cv2.drawContours(cnt_img,[np.int0(cv2.boxPoints(cv2.minAreaRect(contour)))], 0, (255,255,0),1)
             M = cv2.moments(contour)
             if(M['m00']!=0):
                 cx = int(M['m10']/M['m00'])
@@ -254,11 +285,28 @@ class Camera():
             #labelling blocks in image frame
             cv2.putText(cnt_img, color, (cx-30, cy+40), self.font, 1.0, (0,0,0), thickness=2)
             cv2.putText(cnt_img, str(int(theta)), (cx, cy), self.font, 0.5, (255,255,255), thickness=2)
-
+        # print("\n")
+        # print(self.block_detections)
+        # print(self.block_detections.shape)
+        block_det=np.reshape(block_det,(int(block_det.size/4),4))
+        self.block_detections=block_det
+        print("\n")
+        print(self.block_detections)
+        print("\n")
         return cnt_img
         
         
-
+    def characterize_color(self,hsv_img, mask):
+        mean_s_v=cv2.mean(hsv_img, mask=mask)[1:]
+        rows,cols=np.where(mask==255)
+        pixels=list(zip(rows,cols))
+        pixel_colors=[hsv_img[row,col][0] for row,col in pixels]
+        H_mean=self.circular_mean(pixel_colors*2,degrees=True)
+        H_mean=np.rad2deg(H_mean)
+        H_mean=H_mean if H_mean<=360 else H_mean-360
+        
+        #print(f"H: {H_mean}, S: {mean_s_v[0]}, V: {mean_s_v[1]}")
+        
 
     
         
@@ -292,7 +340,7 @@ class Camera():
         H_mean=self.circular_mean(pixel_colors*2,degrees=True)
         H_mean=np.rad2deg(H_mean)
         H_mean=H_mean if H_mean<=360 else H_mean-360
-        H_mean/=2
+        #H_mean/=2
         
         #finding the color label with a hue value closest to the current block
         min_dist = (np.inf,None)
@@ -501,7 +549,9 @@ class ImageListener(Node):
             print(e)
                     
         self.camera.VideoFrame = cv_image
-
+        #do transformations on video frame just before its sent to the gui
+        if self.camera.cameraCalibrated == True:
+            self.camera.processVideoFrame()
             
 
 
@@ -588,9 +638,7 @@ class VideoThread(QThread):
             while rclpy.ok():
                 start_time = time.time()
 
-                #do transformations on video frame just before its sent to the gui
-                if self.camera.cameraCalibrated == True:
-                    self.camera.processVideoFrame()
+                
 
                 rgb_frame = self.camera.convertQtVideoFrame()
                 depth_frame = self.camera.convertQtDepthFrame()

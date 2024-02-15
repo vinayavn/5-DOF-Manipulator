@@ -103,6 +103,9 @@ class Gui(QMainWindow):
         self.ui.btnUser6.clicked.connect(partial(nxt_if_arm_init, 'playback'))
         self.ui.btnUser7.setText('Clear')
         self.ui.btnUser7.clicked.connect(self.sm.clear)
+        self.ui.btnUser8.setText('Click to grab and place')
+        self.ui.btnUser8.clicked.connect(partial(nxt_if_arm_init, 'click_to_grab_and_place'))
+        
         # Sliders
         for sldr in self.joint_sliders:
             sldr.valueChanged.connect(self.sliderChange)

@@ -88,8 +88,25 @@ class StateMachine():
             
         if self.next_state == "clear":
             self.clear()
-
+            
+        if self.next_state == "click_to_grab_and_place":
+            self.click_to_grab()
+            
+        
     """Functions run for each state"""
+    def click_to_grab_and_place(self):
+        self.status_message = "State: Waiting for click signal"
+        self.current_state = "click_to_grab_and_place"
+        
+        click_position 
+        
+        
+        
+        
+        
+        
+        
+        pass
 
     def manual(self):
         """!
@@ -274,8 +291,8 @@ class StateMachine():
             depth_vals=np.append(depth_vals, self.camera.DepthFrameRaw[y][x])
             i+=1
         
-        #then, we do this block of math to transform from the image frame to the world frame
-        #we will use the 3 points in the world frame to define our plane
+        # then, we do this block of math to transform from the image frame to the world frame
+        # we will use the 3 points in the world frame to define our plane
         image_view=np.reshape(image_view, (3,3))
         inv_intrinsic = np.linalg.inv(self.camera.intrinsic_matrix)
         inv_extrinsic = np.linalg.inv(self.camera.extrinsic_matrix)
@@ -284,8 +301,8 @@ class StateMachine():
         camera_view=np.append(camera_view, np.ones((1,3)), axis=0)
         world_view=np.matmul(inv_extrinsic,camera_view)
 
-        #then, it's quite a simple process to solve for the plane's coefficients, and then send them 
-        #to self.camera.planar_coefs to be used elsewhere
+        # then, it's quite a simple process to solve for the plane's coefficients, and then send them 
+        # to self.camera.planar_coefs to be used elsewhere
         points_to_solve=world_view.T
         points_to_solve=np.delete(points_to_solve,3,1)  
         v1=points_to_solve[2]-points_to_solve[0]
@@ -315,6 +332,7 @@ class StateMachine():
             self.status_message = "State: Failed to initialize the rxarm!"
             time.sleep(5)
         self.next_state = "idle"
+
 
 class StateMachineThread(QThread):
     """!

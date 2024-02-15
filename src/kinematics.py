@@ -9,7 +9,7 @@ import numpy as np
 # expm is a matrix exponential function
 from scipy.linalg import expm
 from scipy.spatial.transform import Rotation as R
-
+import math as m
 
 def clamp(angle):
     """!
@@ -150,7 +150,7 @@ def to_s_matrix(w, v):
     pass
 
 
-def IK_geometric(dh_params, pose):
+def IK_geometric(pose):
     """!
     @brief      Get all possible joint configs that produce the pose.
 
@@ -162,4 +162,50 @@ def IK_geometric(dh_params, pose):
     @return     All four possible joint configurations in a numpy array 4x4 where each row is one possible joint
                 configuration
     """
-    pass
+    # Robot parameters
+    l1, l2, l3, l4 = 103.91, 205.73, 200, 174.15
+    beta = m.atan2(50, 200)
+    xt, yt, zt, block_angle = pose[0], pose[1], pose[2], pose[3]
+    
+    # wrist joint position
+    xc, yc, zc = xt, yt, (zt + l4)
+    
+    # joint angle 1
+    theta1 = -m.atan2(xc, yc)
+    
+    # joint angle 3
+    r = m.sqrt(xc**2 + yc**2)
+    s = zc - l1
+    theta3_temp1 = m.pi - m.acos((l2**2 + l3**2 - r**2 - s**2)/(2*l2*l3))
+    theta3 = - (m.pi/2 - beta - theta3_temp1)
+    
+    # joint angle 2
+    theta2_temp1 = m.pi/2 - (m.atan(s/r) + m.atan(l3 * m.sin(theta3_temp1)/(l2 + l3 * m.cos(theta3_temp1))))
+    theta2 = theta2_temp1 - beta
+    
+    # joint angle 4
+    theta4 = m.pi - (theta2_temp1 + theta3_temp1)
+    
+    # joint angle 5
+    theta5 = block_angle - theta1 + m.pi/4
+    
+    joint_angles = np.array([theta1, theta2, theta3, theta4, theta5])
+    
+    return joint_angles
+
+if __name__ == "__main__":
+    dh_params = np.array([[0.0,1.5708,103.91,4.7123],
+                          [205.73,0.0,0.0,1.8158],
+                          [200.0,0.0,0.0,1.3258],
+                          [0.0,1.5708,0.0,1.5708],
+                          [0.0,0.0,174.15,0.0]])
+    
+    pose = np.array([121.09, 178, -1, (-124.19*np.pi)/180, (175*np.pi)/180, (175*np.pi)/180])
+    print(pose)
+    
+    joint_angles = IK_geometric(pose)
+    print((joint_angles * 180.0) /np.pi)
+    
+    T = FK_dh(dh_params, joint_angles, link = 5)
+    pose2 = get_pose_from_T(T)  
+    print(pose2)
