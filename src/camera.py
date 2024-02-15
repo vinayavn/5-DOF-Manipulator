@@ -79,7 +79,17 @@ class Camera():
         """!
         @brief      Process a video frame
         """
-        pass
+        #move camera perspective to line up with platform
+        virtual_rgb,virtual_depth=self.virtualCamera()     
+        #align apriltags with center of gui screen for rgb and depth
+        projected_img = cv2.warpPerspective(virtual_rgb,self.homography_matrix,
+                        (virtual_rgb.shape[1],virtual_rgb.shape[0]))
+        projected_depth=cv2.warpPerspective(virtual_depth,self.homography_matrix,
+                        (virtual_depth.shape[1],virtual_depth.shape[0]))
+        #run block detection 
+        projected_img= self.blockDetector(frame=projected_img, depth_data=projected_depth)
+        self.VideoFrame = projected_img
+        self.DepthFrameRaw = projected_depth
         
         
 
@@ -343,6 +353,8 @@ class Camera():
                 center=(int(warp[0][i]),int(warp[1][i]))
                 cv2.circle(grid_image,center, 3, PURPLE, -1)
             self.GridFrame=grid_image
+        else:
+            self.GrideFrame=grid_image
             
     
     
@@ -487,22 +499,10 @@ class ImageListener(Node):
             cv_image = self.bridge.imgmsg_to_cv2(data, data.encoding)
         except CvBridgeError as e:
             print(e)
+                    
+        self.camera.VideoFrame = cv_image
+
             
-        # homography part, added the if and else statement here          
-        
-        if self.camera.cameraCalibrated == False:
-            self.camera.VideoFrame = cv_image
-        else:
-            virtual_rgb,virtual_depth=self.camera.virtualCamera()     
-            projected_img = cv2.warpPerspective(virtual_rgb,self.camera.homography_matrix,
-                            (virtual_rgb.shape[1],virtual_rgb.shape[0]))
-            if self.camera.blockRefresh<5:
-                self.camera.blockRefresh=self.camera.blockRefresh+1
-                projected_img=cv2.drawContours(projected_img, self.camera.block_contours, -1, (0,255,255), thickness=1)
-            else:
-                projected_img= self.camera.blockDetector(frame=projected_img, depth_data=virtual_depth)
-                self.camera.blockRefresh=0
-            self.camera.VideoFrame = projected_img
 
 
 class TagDetectionListener(Node):
@@ -587,6 +587,11 @@ class VideoThread(QThread):
         try:
             while rclpy.ok():
                 start_time = time.time()
+
+                #do transformations on video frame just before its sent to the gui
+                if self.camera.cameraCalibrated == True:
+                    self.camera.processVideoFrame()
+
                 rgb_frame = self.camera.convertQtVideoFrame()
                 depth_frame = self.camera.convertQtDepthFrame()
                 tag_frame = self.camera.convertQtTagImageFrame()
