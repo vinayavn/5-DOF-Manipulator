@@ -89,20 +89,19 @@ class StateMachine():
         if self.next_state == "clear":
             self.clear()
             
-        if self.next_state == "click_to_grab_and_place":
-            self.click_to_grab()
+        if self.next_state == "click to grab and place":
+            self.click_to_grab_and_place()
             
         
     """Functions run for each state"""
     def click_to_grab_and_place(self):
         self.status_message = "State: Waiting for click signal"
-        self.current_state = "click_to_grab_and_place"
+        self.current_state = "click to grab and place"
         
-        click_position 
-        
-        
-        
-        
+        pt = mouse_event.pos()
+        self.camera.last_click[0] = pt.x()
+        self.camera.last_click[1] = pt.y()
+        self.camera.new_click = True
         
         
         
@@ -194,7 +193,6 @@ class StateMachine():
                 print("Grasping...")
                 
             time.sleep(playback_interval) 
-
 
         self.next_state = "idle"    
 

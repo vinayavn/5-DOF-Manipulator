@@ -20,6 +20,7 @@ from resource.ui import Ui_MainWindow
 from rxarm import RXArm, RXArmThread
 from camera import Camera, VideoThread
 from state_machine import StateMachine, StateMachineThread
+from kinematics import *
 """ Radians to/from  Degrees conversions """
 D2R = np.pi / 180.0
 R2D = 180.0 / np.pi
@@ -104,7 +105,7 @@ class Gui(QMainWindow):
         self.ui.btnUser7.setText('Clear')
         self.ui.btnUser7.clicked.connect(self.sm.clear)
         self.ui.btnUser8.setText('Click to grab and place')
-        self.ui.btnUser8.clicked.connect(partial(nxt_if_arm_init, 'click_to_grab_and_place'))
+        self.ui.btnUser8.clicked.connect(partial(nxt_if_arm_init, 'click to grab and place'))
         
         # Sliders
         for sldr in self.joint_sliders:
@@ -242,18 +243,47 @@ class Gui(QMainWindow):
             (world_coordinate[0], world_coordinate[1], world_coordinate[2]))
             
 
-    def calibrateMousePress(self, mouse_event):
-        """!
-        @brief Record mouse click positions for calibration
+    # def calibrateMousePress(self, mouse_event):
+    #     """!
+    #     @brief Record mouse click positions for calibration
 
-        @param      mouse_event  QtMouseEvent containing the pose of the mouse at the time of the event not current time
-        """
-        """ Get mouse posiiton """
-        pt = mouse_event.pos()
-        self.camera.last_click[0] = pt.x()
-        self.camera.last_click[1] = pt.y()
-        self.camera.new_click = True
-        # print(self.camera.last_click)
+    #     @param      mouse_event  QtMouseEvent containing the pose of the mouse at the time of the event not current time
+    #     """
+    #     """ Get mouse posiiton """
+    #     pt = mouse_event.pos()
+    #     self.camera.last_click[0] = pt.x()
+    #     self.camera.last_click[1] = pt.y()
+    #     self.camera.new_click = True
+    #     # print(self.camera.last_click)
+        
+    def calibrateMousePress(self, mouse_event):
+        
+        if self.camera.cameraCalibrated == True: 
+            print("I am in the calibrate Mouse Press")
+            
+            # read mouse coordinate to get world coordinate
+            pt = mouse_event.pos()
+            self.camera.last_click[0] = pt.x()
+            self.camera.last_click[1] = pt.y()
+            z = self.camera.DepthFrameRaw[pt.y()][pt.x()]
+            world_coordinate=self.camera.transform_pixel_2_world(np.array([pt.x(),pt.y(),z]))
+            
+            # get joint angles based on click
+            x_base, y_base, z_base = world_coordinate[0][0], world_coordinate[1][0], world_coordinate[2][0]
+            pose = np.array([x_base, y_base, z_base, -np.pi, np.pi, np.pi])
+            joint_angles = IK_geometric(pose)
+            
+            # move arm with known joint angels
+            self.rxarm.set_positions(joint_angles)
+            time.sleep(3) # wait three seconds
+            self.rxarm.set_closed()
+            self.camera.new_click = True
+        
+            
+            
+            
+        
+        
 
     def initRxarm(self):
         """!

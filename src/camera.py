@@ -44,8 +44,8 @@ class Camera():
                                           [0, 905.6369, 366.998088],
                                           [0, 0 ,1]])
         self.extrinsic_matrix = np.eye(4)
-        self.camera.inv_intrinsic = np.linalg.inv(self.camera.intrinsic_matrix)
-        self.camera.inv_extrinsic=np.eye(4)
+        self.inv_intrinsic = np.linalg.inv(self.intrinsic_matrix)
+        self.inv_extrinsic=np.eye(4)    
         self.disCoeffs = np.array([0.16670209169387817, -0.5199400186538696,
                                -0.0008468938758596778, 0.00131043151486665, 0.4870024621486664])
         self.homography_matrix=np.array([])
@@ -101,8 +101,8 @@ class Camera():
         projected_img= self.blockDetector(frame=projected_img)
         
         #warping depth perspective
-        DepthFrameWarped = cv2.warpPerspective(self.camera.DepthFrameRaw,self.camera.homography_matrix, 
-                                                 (self.camera.DepthFrameRaw.shape[1],self.camera.DepthFrameRaw.shape[0]))
+        DepthFrameWarped = cv2.warpPerspective(self.DepthFrameRaw,self.homography_matrix, 
+                                                 (self.DepthFrameRaw.shape[1],self.DepthFrameRaw.shape[0]))
         
         
         self.VideoFrame = projected_img
@@ -296,22 +296,24 @@ class Camera():
 
             #transforming pixel to world
             world=self.transform_pixel_2_world(np.array([cx,cy,self.DepthFrameRaw[cy][cx]]))
+            for i in range(3):
+                world[i]=int(world[i])
             #saving all useful info about detected blocks    
             block_det=np.append(block_det,[world,theta,color])
             #labelling blocks in image frame
             cv2.putText(cnt_img, color, (cx-30, cy+40), self.font, 1.0, (0,0,0), thickness=2)
             cv2.putText(cnt_img, str(int(theta)), (cx, cy), self.font, 0.5, (255,255,255), thickness=2)
-            location=f"\({block_det[0]}, {block_det[1]}, {block_det[2]}\)"
-            cv2.putText(cnt_img,location,(cx+10,cy+10),self.font,1.0,(0,0,0),thickness=2)
+            location=f"\({world[0]}, {world[1]}, {world[2]}\)"
+            cv2.putText(cnt_img,location,(cx+10,cy+20),self.font,1.0,(0,0,0),thickness=2)
         
         #reshaping to have each row be a block
-        block_det=np.reshape(block_det,(int(block_det.size/5),5))
+        block_det=np.reshape(block_det,(int(block_det.size/3),3))
         
         #saving
         self.block_detections=block_det
-        print("\n")
-        print(self.block_detections)
-        print("\n")
+        # print("\n")
+        # print(self.block_detections)
+        # print("\n")
         return cnt_img
         
         
@@ -431,23 +433,23 @@ class Camera():
 
         """
         
-        pixel_coordinate=np.array([coord[0]],[coord[1]],[1])
+        pixel_coordinate=[[coord[0]],[coord[1]],[1]]
         #pixel frame -> camera frame
-        if(self.camera.cameraCalibrated==True):
-            pixel_coordinate=np.matmul(np.linalg.inv(self.camera.homography_matrix),pixel_coordinate)
+        if(self.cameraCalibrated==True):
+            pixel_coordinate=np.matmul(np.linalg.inv(self.homography_matrix),pixel_coordinate)
             pixel_coordinate/=pixel_coordinate[2]
-        camera_coordinate = coord[2] * np.matmul(self.camera.inv_intrinsic, pixel_coordinate)
+        camera_coordinate = coord[2] * np.matmul(self.inv_intrinsic, pixel_coordinate)
         
         # camera frame -> world frame      
         camera_coordinate =  np.append(camera_coordinate, [[1]], axis=0) 
-        world_coordinate = np.matmul(self.camera.inv_extrinsic, camera_coordinate) 
+        world_coordinate = np.matmul(self.inv_extrinsic, camera_coordinate) 
         
         # using plane solved during calibration to solve z offset
-        if(self.camera.cameraCalibrated==True): 
-            A,B,C,D=self.camera.planar_coefs
+        if(self.cameraCalibrated==True): 
+            A,B,C,D=self.planar_coefs
             offset_z=(-1*D-A*world_coordinate[0]-B*world_coordinate[1])/C
             world_coordinate[2]-=offset_z
-        return world_coordinate
+        return world_coordinate[:,:3]
     
     def virtualCamera(self):
         
