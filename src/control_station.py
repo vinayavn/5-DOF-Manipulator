@@ -229,37 +229,13 @@ class Gui(QMainWindow):
         """
         pt = mouse_event.pos()
         if self.camera.DepthFrameRaw.any() != 0:
-            if(self.camera.cameraCalibrated==True):
-                DepthFrameWarped = cv2.warpPerspective(self.camera.DepthFrameRaw,self.camera.homography_matrix, 
-                                                 (self.camera.DepthFrameRaw.shape[1],self.camera.DepthFrameRaw.shape[0]))
-            
-                z = DepthFrameWarped[pt.y()][pt.x()]
-            else:
-                z = self.camera.DepthFrameRaw[pt.y()][pt.x()]
+            z = self.camera.DepthFrameRaw[pt.y()][pt.x()]
             self.ui.rdoutMousePixels.setText("(%.0f,%.0f,%.0f)" %
                                                 (pt.x(), pt.y(), z))
             
-            # inverse of intrinsic and extrinsic matrices
-            inv_intrinsic = np.linalg.inv(self.camera.intrinsic_matrix)
-            inv_extrinsic = np.linalg.inv(self.camera.extrinsic_matrix)
+            #using camera function to transform tto world coordinates for readout
+            world_coordinate=self.camera.transform_pixel_2_world(np.array([pt.x(),pt.y(),z]))
             
-            # pixel frame -> camera frame 
-            pixel_coordinate = np.array([[pt.x()], [pt.y()], [1]]) 
-            if(self.camera.cameraCalibrated==True):
-                pixel_coordinate=np.matmul(np.linalg.inv(self.camera.homography_matrix),pixel_coordinate)
-                pixel_coordinate/=pixel_coordinate[2]
-            camera_coordinate = z * np.matmul(inv_intrinsic, pixel_coordinate)
-            
-            # camera frame -> world frame      
-            camera_coordinate =  np.append(camera_coordinate, [[1]], axis=0) 
-            world_coordinate = np.matmul(inv_extrinsic, camera_coordinate) 
-            
-            
-            # using plane solved for during calibration to fix z offset to be very small
-            if(self.camera.cameraCalibrated==True): 
-                A,B,C,D=self.camera.planar_coefs
-                offset_z=(-1*D-A*world_coordinate[0]-B*world_coordinate[1])/C
-                world_coordinate[2]-=offset_z
             
             # show x, y and z coordinate in mm at GUI
             self.ui.rdoutMouseWorld.setText("(%.0f,%.0f,%.0f)" %

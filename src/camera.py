@@ -44,6 +44,8 @@ class Camera():
                                           [0, 905.6369, 366.998088],
                                           [0, 0 ,1]])
         self.extrinsic_matrix = np.eye(4)
+        self.camera.inv_intrinsic = np.linalg.inv(self.camera.intrinsic_matrix)
+        self.camera.inv_extrinsic=np.eye(4)
         self.disCoeffs = np.array([0.16670209169387817, -0.5199400186538696,
                                -0.0008468938758596778, 0.00131043151486665, 0.4870024621486664])
         self.homography_matrix=np.array([])
@@ -97,6 +99,12 @@ class Camera():
                         (depth_img.shape[1],depth_img.shape[0]))
         #run block detection 
         projected_img= self.blockDetector(frame=projected_img)
+        
+        #warping depth perspective
+        DepthFrameWarped = cv2.warpPerspective(self.camera.DepthFrameRaw,self.camera.homography_matrix, 
+                                                 (self.camera.DepthFrameRaw.shape[1],self.camera.DepthFrameRaw.shape[0]))
+        
+        
         self.VideoFrame = projected_img
         #self.DepthFrameRaw = projected_depth
         
@@ -267,12 +275,17 @@ class Camera():
 
         #for each block in the frame, we want some information
         for contour in self.block_contours:
+            #color label
             color = self.retrieve_area_color(hsv_img, contour, self.colors)
-            centre_x , centre_y=cv2.minAreaRect(contour)[0]
-            theta = cv2.minAreaRect(contour)[2]
-            block_det=np.append(block_det,[int(centre_x),int(centre_y),theta,color])
-            # self.block_detections=self.block_detections.reshape(-1,4)
+            #location and orientation
+            rectangle=cv2.minAreaRect(contour)
+            centre_x , centre_y=rectangle[0]
+            theta = int(rectangle[2])
+            
+            #draw box over contour
             cv2.drawContours(cnt_img,[np.int0(cv2.boxPoints(cv2.minAreaRect(contour)))], 0, (255,255,0),1)
+           
+            #finding center of contour
             M = cv2.moments(contour)
             if(M['m00']!=0):
                 cx = int(M['m10']/M['m00'])
@@ -280,15 +293,21 @@ class Camera():
             else:
                 cx = int(M['m10']/.0001)
                 cy = int(M['m01']/.0001)
-            self.block_detections=np.append(self.block_detections,[(cx,cy),theta])    
 
+            #transforming pixel to world
+            world=self.transform_pixel_2_world(np.array([cx,cy,self.DepthFrameRaw[cy][cx]]))
+            #saving all useful info about detected blocks    
+            block_det=np.append(block_det,[world,theta,color])
             #labelling blocks in image frame
             cv2.putText(cnt_img, color, (cx-30, cy+40), self.font, 1.0, (0,0,0), thickness=2)
             cv2.putText(cnt_img, str(int(theta)), (cx, cy), self.font, 0.5, (255,255,255), thickness=2)
-        # print("\n")
-        # print(self.block_detections)
-        # print(self.block_detections.shape)
-        block_det=np.reshape(block_det,(int(block_det.size/4),4))
+            location=f"\({block_det[0]}, {block_det[1]}, {block_det[2]}\)"
+            cv2.putText(cnt_img,location,(cx+10,cy+10),self.font,1.0,(0,0,0),thickness=2)
+        
+        #reshaping to have each row be a block
+        block_det=np.reshape(block_det,(int(block_det.size/5),5))
+        
+        #saving
         self.block_detections=block_det
         print("\n")
         print(self.block_detections)
@@ -405,7 +424,30 @@ class Camera():
             self.GrideFrame=grid_image
             
     
-    
+    def transform_pixel_2_world(self, coord):
+        """
+        @brief      This is a function to transform a single (x,y,depth) point from pixel frame (post-homography)
+                    to world frame
+
+        """
+        
+        pixel_coordinate=np.array([coord[0]],[coord[1]],[1])
+        #pixel frame -> camera frame
+        if(self.camera.cameraCalibrated==True):
+            pixel_coordinate=np.matmul(np.linalg.inv(self.camera.homography_matrix),pixel_coordinate)
+            pixel_coordinate/=pixel_coordinate[2]
+        camera_coordinate = coord[2] * np.matmul(self.camera.inv_intrinsic, pixel_coordinate)
+        
+        # camera frame -> world frame      
+        camera_coordinate =  np.append(camera_coordinate, [[1]], axis=0) 
+        world_coordinate = np.matmul(self.camera.inv_extrinsic, camera_coordinate) 
+        
+        # using plane solved during calibration to solve z offset
+        if(self.camera.cameraCalibrated==True): 
+            A,B,C,D=self.camera.planar_coefs
+            offset_z=(-1*D-A*world_coordinate[0]-B*world_coordinate[1])/C
+            world_coordinate[2]-=offset_z
+        return world_coordinate
     
     def virtualCamera(self):
         
@@ -599,8 +641,14 @@ class DepthListener(Node):
             # cv_depth = cv2.rotate(cv_depth, cv2.ROTATE_180)
         except CvBridgeError as e:
             print(e)
-        self.camera.DepthFrameRaw = cv_depth
+        
         # self.camera.DepthFrameRaw = self.camera.DepthFrameRaw / 2
+        if self.camera.cameraCalibrated==True:
+            DepthFrameWarped = cv2.warpPerspective(cv_depth,self.camera.homography_matrix, 
+                                                    (cv_depth.shape[1],cv_depth.shape[0]))
+            self.camera.DepthFrameRaw=DepthFrameWarped
+        else:
+            self.camera.DepthFrameRaw = cv_depth
         self.camera.ColorizeDepthFrame()
 
 

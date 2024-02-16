@@ -276,7 +276,8 @@ class StateMachine():
         self.camera.extrinsic_matrix[:3, :3] = R
         self.camera.extrinsic_matrix[:3, 3] = tvec.ravel()
         
-        print(self.camera.extrinsic_matrix)
+        
+        self.camera.inv_extrinsic = np.linalg.inv(self.camera.extrinsic_matrix)
         ###### z offset plane solving ######
         #first, we grab 3 apriltag detections to solve our plane
         image_view=np.array([])
@@ -294,12 +295,10 @@ class StateMachine():
         # then, we do this block of math to transform from the image frame to the world frame
         # we will use the 3 points in the world frame to define our plane
         image_view=np.reshape(image_view, (3,3))
-        inv_intrinsic = np.linalg.inv(self.camera.intrinsic_matrix)
-        inv_extrinsic = np.linalg.inv(self.camera.extrinsic_matrix)
         camera_view=np.row_stack((image_view[0]*depth_vals[0],image_view[1]*depth_vals[1], image_view[2]*depth_vals[2]))
-        camera_view=  np.matmul(inv_intrinsic, camera_view.T)
+        camera_view=  np.matmul(self.camera.inv_intrinsic, camera_view.T)
         camera_view=np.append(camera_view, np.ones((1,3)), axis=0)
-        world_view=np.matmul(inv_extrinsic,camera_view)
+        world_view=np.matmul(self.camera.inv_extrinsic,camera_view)
 
         # then, it's quite a simple process to solve for the plane's coefficients, and then send them 
         # to self.camera.planar_coefs to be used elsewhere
