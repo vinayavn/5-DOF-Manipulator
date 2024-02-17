@@ -6,6 +6,7 @@ import time
 import numpy as np
 import rclpy
 import cv2
+from kinematics import * 
 
 class StateMachine():
     """!
@@ -89,23 +90,17 @@ class StateMachine():
         if self.next_state == "clear":
             self.clear()
             
-        if self.next_state == "click to grab and place":
-            self.click_to_grab_and_place()
-            
+        if self.next_state == "sort":
+            self.pick_and_sort()
         
     """Functions run for each state"""
-    def click_to_grab_and_place(self):
-        self.status_message = "State: Waiting for click signal"
-        self.current_state = "click to grab and place"
-        
-        pt = self.mouse_event.pos()
-        self.camera.last_click[0] = pt.x()
-        self.camera.last_click[1] = pt.y()
-        self.camera.new_click = True
+    def pick_and_sort(self):
         
         
         
         pass
+        
+    
 
     def manual(self):
         """!

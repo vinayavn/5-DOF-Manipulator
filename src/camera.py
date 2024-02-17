@@ -277,7 +277,12 @@ class Camera():
             #location and orientation
             rectangle=cv2.minAreaRect(contour)
             centre_x , centre_y=rectangle[0]
+            width, height = rectangle[1]
+            area = width * height
             theta = int(rectangle[2])
+            
+            print(f"area: {area}")
+            
             
             
             
@@ -436,7 +441,6 @@ class Camera():
                     to world frame
 
         """
-        
         pixel_coordinate=[[coord[0]],[coord[1]],[1]]
         #pixel frame -> camera frame
         if(self.cameraCalibrated==True):

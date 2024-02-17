@@ -108,8 +108,8 @@ class Gui(QMainWindow):
         self.ui.btnUser6.clicked.connect(partial(nxt_if_arm_init, 'playback'))
         self.ui.btnUser7.setText('Clear')
         self.ui.btnUser7.clicked.connect(self.sm.clear)
-        self.ui.btnUser8.setText('Click to grab and place')
-        self.ui.btnUser8.clicked.connect(partial(nxt_if_arm_init, 'click to grab and place'))
+        self.ui.btnUser8.setText('Pick and Sort')
+        self.ui.btnUser8.clicked.connect(partial(nxt_if_arm_init, 'sort'))
         
         # Sliders
         for sldr in self.joint_sliders:
@@ -274,11 +274,11 @@ class Gui(QMainWindow):
             
             # get joint angles based on click
             x_base, y_base, z_base = world_coordinate[0][0], world_coordinate[1][0], world_coordinate[2][0]
-            pose1 = np.array([x_base, y_base, z_base + 50, np.pi/2, np.pi, 0]) 
-            pose2 = np.array([x_base, y_base, z_base + 10, np.pi/2, np.pi, 0])
+            pose1 = np.array([x_base, y_base, z_base + 100]) 
+            pose2 = np.array([x_base, y_base, z_base + 10])
             
-            joint_angles1 = IK_geometric2(pose1)
-            joint_angles2 = IK_geometric2(pose2)
+            joint_angles1 = IK_geometric(pose1)
+            joint_angles2 = IK_geometric(pose2)
             
             # move arm with known joint angels
             self.rxarm.set_positions(joint_angles1)
