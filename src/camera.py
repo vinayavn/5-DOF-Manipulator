@@ -303,18 +303,21 @@ class Camera():
                 world[i]=int(world[i])
             
             #saving all useful info about detected blocks    
-            block_det=np.append(block_det,[world, theta, color])
+            block_det=np.append(block_det,[world, theta, area, color])
             
             #labelling blocks in image frame
             cv2.putText(cnt_img, color, (cx-30, cy-40), font, 1.0, (0,255,255), thickness=2)
             cv2.putText(cnt_img, str(int(theta)), (cx, cy), font, 0.5, (255,255,255), thickness=2)
             location=f"({world[0]}, {world[1]}, {world[2]})"
             cv2.putText(cnt_img,location,(cx+10,cy+30),font,0.5,(0,255,0),thickness=2)
+
+            cv2.putText(cnt_img, str(area),(cx+10,cy+60),font,0.5,(0,255,0),thickness=2)
+            
             
             
         
         #reshaping to have each row be a block
-        block_det=np.reshape(block_det,(int(block_det.size/3),3))
+        block_det=np.reshape(block_det,(int(block_det.size/4), 4))
         
         #saving
         self.block_detections=block_det
