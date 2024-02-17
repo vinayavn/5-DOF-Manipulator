@@ -2,7 +2,11 @@
 """!
 Main GUI for Arm lab
 """
+
+
+
 import os, sys
+sys.settrace
 script_path = os.path.dirname(os.path.realpath(__file__))
 
 import argparse
@@ -270,20 +274,28 @@ class Gui(QMainWindow):
             
             # get joint angles based on click
             x_base, y_base, z_base = world_coordinate[0][0], world_coordinate[1][0], world_coordinate[2][0]
-            pose = np.array([x_base, y_base, z_base, -np.pi, np.pi, np.pi])
-            joint_angles = IK_geometric(pose)
+            pose1 = np.array([x_base, y_base, z_base + 50, np.pi/2, np.pi, 0]) 
+            pose2 = np.array([x_base, y_base, z_base + 10, np.pi/2, np.pi, 0])
+            
+            joint_angles1 = IK_geometric2(pose1)
+            joint_angles2 = IK_geometric2(pose2)
             
             # move arm with known joint angels
-            self.rxarm.set_positions(joint_angles)
-            time.sleep(3) # wait three seconds
-            self.rxarm.set_closed()
-            self.camera.new_click = True
-        
+            self.rxarm.set_positions(joint_angles1)
+            time.sleep(3) 
+            self.rxarm.set_positions(joint_angles2)
+            time.sleep(3)
             
-            
-            
-        
-        
+            if self.camera.new_click == False:
+                print("I am grabing ...")
+                self.rxarm.set_closed()
+                self.camera.new_click = True
+            else:
+                print("I am placing ...")
+                self.rxarm.set_open()
+                self.camera.new_click = False
+                
+            self.rxarm.set_positions(joint_angles1)
 
     def initRxarm(self):
         """!

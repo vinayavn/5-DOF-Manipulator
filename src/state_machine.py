@@ -98,7 +98,7 @@ class StateMachine():
         self.status_message = "State: Waiting for click signal"
         self.current_state = "click to grab and place"
         
-        pt = mouse_event.pos()
+        pt = self.mouse_event.pos()
         self.camera.last_click[0] = pt.x()
         self.camera.last_click[1] = pt.y()
         self.camera.new_click = True
@@ -202,8 +202,7 @@ class StateMachine():
         """
         self.current_state = "calibrate"
         self.next_state = "idle"
-
-        """TODO Perform camera calibration routine here"""
+            
         
         self.status_message = "Calibration - Beginning Calibration"
         
@@ -310,6 +309,7 @@ class StateMachine():
         
         self.status_message = "Calibration - Completed Calibration"
         self.camera.cameraCalibrated = True
+        
 
     """ TODO """
     def detect(self):

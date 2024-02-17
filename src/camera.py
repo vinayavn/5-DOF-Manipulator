@@ -79,10 +79,8 @@ class Camera():
         self.s_high=255
         self.v_high=255
 
-        self.h_low= [0,60,100,170,20]
-        self.h_high=[35,80,150,180,30]
-
-        self.font = cv2.FONT_HERSHEY_SIMPLEX
+        self.h_low= [0,60,95,170,20]
+        self.h_high=[35,85,150,180,30]
 
     def processVideoFrame(self):
         """!
@@ -93,6 +91,7 @@ class Camera():
         #align apriltags with center of gui screen for rgb and depth
         rgb_img=self.VideoFrame.copy()
         depth_img=self.DepthFrameRaw.copy()
+        
         projected_img = cv2.warpPerspective(rgb_img,self.homography_matrix,
                         (rgb_img.shape[1],rgb_img.shape[0]))
         projected_depth=cv2.warpPerspective(depth_img,self.homography_matrix,
@@ -100,13 +99,8 @@ class Camera():
         #run block detection 
         projected_img= self.blockDetector(frame=projected_img)
         
-        #warping depth perspective
-        DepthFrameWarped = cv2.warpPerspective(self.DepthFrameRaw,self.homography_matrix, 
-                                                 (self.DepthFrameRaw.shape[1],self.DepthFrameRaw.shape[0]))
-        
-        
         self.VideoFrame = projected_img
-        #self.DepthFrameRaw = projected_depth
+        self.DepthFrameRaw = projected_depth
         
 
     def ColorizeDepthFrame(self):
@@ -224,7 +218,8 @@ class Camera():
                     locations in self.block_detections
         """ 
         
-        block_det=np.array([])
+        block_det=np.array([],dtype=object)
+        font=cv2.FONT_HERSHEY_SIMPLEX
         # self.block_detections=np.empty((0,4))     
         
         #cnt_img,depth_data=self.virtualCamera()
@@ -249,32 +244,34 @@ class Camera():
             curr_color=cv2.inRange(hsv_img,(self.h_low[i],self.s_low,self.v_low),(self.h_high[i],self.s_high,self.v_high))
             thresh=cv2.bitwise_or(curr_color,thresh)
         
-        #cv2.imshow('thresh',thresh)    
-
+            
         thresh=cv2.bitwise_and(thresh,mask)
-
         
-        # experimenting with canny filter, doesnt seem to help much
-        canny=cv2.Canny(cnt_img,100,300)
-        canny=cv2.bitwise_not(canny)
-        thresh=cv2.bitwise_and(canny, thresh)
+        #cv2.imshow('pre-filters',thresh)
         
         kernel=np.ones((5,5),np.uint8)
         thresh=cv2.erode(thresh, kernel, iterations=2)  
-        thresh=cv2.dilate(thresh,kernel,iterations=3)
-        thresh=cv2.erode(thresh, kernel, iterations=1) 
-        self.characterize_color(hsv_img,thresh)
+        thresh=cv2.dilate(thresh,kernel,iterations=1)
         
+        #cv2.imshow('between',thresh)
         
+        thresh=cv2.blur(thresh, (10,10))
+        _,thresh=cv2.threshold(thresh, 200,255,cv2.THRESH_BINARY)
         
-        cv2.imshow('thresh',thresh)   
+        #function call for finding color label values
+        #self.characterize_color(hsv_img,thresh)
+        
+        #cv2.imshow('thresh',thresh)   
         
         #this is the contours which are colored white in thresh
-        self.block_contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        cv2.drawContours(cnt_img, self.block_contours, -1, (0,255,255), thickness=1)
-
+        block_contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        
+        #draws raw contours, useful for debugging
+        #cv2.drawContours(cnt_img, block_contours, -1, (0,255,255), thickness=1)
+        
+        
         #for each block in the frame, we want some information
-        for contour in self.block_contours:
+        for contour in block_contours:
             #color label
             color = self.retrieve_area_color(hsv_img, contour, self.colors)
             #location and orientation
@@ -282,8 +279,10 @@ class Camera():
             centre_x , centre_y=rectangle[0]
             theta = int(rectangle[2])
             
+            
+            
             #draw box over contour
-            cv2.drawContours(cnt_img,[np.int0(cv2.boxPoints(cv2.minAreaRect(contour)))], 0, (255,255,0),1)
+            cv2.drawContours(cnt_img,[np.int0(cv2.boxPoints(cv2.minAreaRect(contour)))], 0, (255,0,0),1)
            
             #finding center of contour
             M = cv2.moments(contour)
@@ -298,13 +297,18 @@ class Camera():
             world=self.transform_pixel_2_world(np.array([cx,cy,self.DepthFrameRaw[cy][cx]]))
             for i in range(3):
                 world[i]=int(world[i])
+            
+           
+            
             #saving all useful info about detected blocks    
             block_det=np.append(block_det,[world,theta,color])
             #labelling blocks in image frame
-            cv2.putText(cnt_img, color, (cx-30, cy+40), self.font, 1.0, (0,0,0), thickness=2)
-            cv2.putText(cnt_img, str(int(theta)), (cx, cy), self.font, 0.5, (255,255,255), thickness=2)
-            location=f"\({world[0]}, {world[1]}, {world[2]}\)"
-            cv2.putText(cnt_img,location,(cx+10,cy+20),self.font,1.0,(0,0,0),thickness=2)
+            cv2.putText(cnt_img, color, (cx-30, cy-40), font, 1.0, (0,255,255), thickness=2)
+            cv2.putText(cnt_img, str(int(theta)), (cx, cy), font, 0.5, (255,255,255), thickness=2)
+            location=f"({world[0]}, {world[1]}, {world[2]})"
+            cv2.putText(cnt_img,location,(cx+10,cy+30),font,0.5,(0,255,0),thickness=2)
+            
+            
         
         #reshaping to have each row be a block
         block_det=np.reshape(block_det,(int(block_det.size/3),3))
