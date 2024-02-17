@@ -277,11 +277,10 @@ class Camera():
             #location and orientation
             rectangle=cv2.minAreaRect(contour)
             centre_x , centre_y=rectangle[0]
-            width, height = rectangle[1]
-            area = width * height
             theta = int(rectangle[2])
             
-            print(f"area: {area}")
+            width, height = rectangle[1]
+            area = width * height
             
             
             
@@ -303,10 +302,9 @@ class Camera():
             for i in range(3):
                 world[i]=int(world[i])
             
-           
-            
             #saving all useful info about detected blocks    
-            block_det=np.append(block_det,[world,theta,color])
+            block_det=np.append(block_det,[world, theta, color])
+            
             #labelling blocks in image frame
             cv2.putText(cnt_img, color, (cx-30, cy-40), font, 1.0, (0,255,255), thickness=2)
             cv2.putText(cnt_img, str(int(theta)), (cx, cy), font, 0.5, (255,255,255), thickness=2)
