@@ -79,8 +79,8 @@ class Camera():
         self.s_high=255
         self.v_high=255
 
-        self.h_low= [0,60,95,170,20]
-        self.h_high=[35,85,150,180,30]
+        self.h_low= [0,50,95,170,20]
+        self.h_high=[35,90,150,180,30]
 
     def processVideoFrame(self):
         """!
@@ -218,7 +218,7 @@ class Camera():
                     locations in self.block_detections
         """ 
         
-        block_det=np.array([],dtype=object)
+        block_det=np.array([])
         font=cv2.FONT_HERSHEY_SIMPLEX
         # self.block_detections=np.empty((0,4))     
         
@@ -235,7 +235,7 @@ class Camera():
         #masking out robot arm base, this needs some tuning
         mask = np.zeros_like(hsv_img[:,:,0], dtype=np.uint8)
         cv2.rectangle(mask, (140,35),(1140,685), 255, cv2.FILLED)
-        cv2.rectangle(mask, (565,435),(715,685), 0, cv2.FILLED)
+        cv2.rectangle(mask, (565,385),(715,685), 0, cv2.FILLED)
 
         #this is a binary image that is the result of (mask && inside our depth range)
         thresh=np.zeros_like(hsv_img[:,:,0], dtype=np.uint8)
@@ -247,21 +247,21 @@ class Camera():
             
         thresh=cv2.bitwise_and(thresh,mask)
         
-        #cv2.imshow('pre-filters',thresh)
+        cv2.imshow('pre-filters',thresh)
         
         kernel=np.ones((5,5),np.uint8)
         thresh=cv2.erode(thresh, kernel, iterations=2)  
-        thresh=cv2.dilate(thresh,kernel,iterations=1)
+        thresh=cv2.dilate(thresh,kernel,iterations=2)
         
-        #cv2.imshow('between',thresh)
+        cv2.imshow('between',thresh)
         
         thresh=cv2.blur(thresh, (10,10))
-        _,thresh=cv2.threshold(thresh, 200,255,cv2.THRESH_BINARY)
+        _,thresh=cv2.threshold(thresh, 175,255,cv2.THRESH_BINARY)
         
         #function call for finding color label values
         #self.characterize_color(hsv_img,thresh)
         
-        #cv2.imshow('thresh',thresh)   
+        cv2.imshow('thresh',thresh)   
         
         #this is the contours which are colored white in thresh
         block_contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -299,9 +299,8 @@ class Camera():
 
             #transforming pixel to world
             world=self.transform_pixel_2_world(np.array([cx,cy,self.DepthFrameRaw[cy][cx]]))
-            for i in range(3):
-                world[i]=int(world[i])
-            
+            world=(int(world[0]),int(world[1]),int(world[2]))
+
             #saving all useful info about detected blocks    
             block_det=np.append(block_det,[world, theta, area, color])
             
@@ -311,14 +310,13 @@ class Camera():
             location=f"({world[0]}, {world[1]}, {world[2]})"
             cv2.putText(cnt_img,location,(cx+10,cy+30),font,0.5,(0,255,0),thickness=2)
 
-            cv2.putText(cnt_img, str(area),(cx+10,cy+60),font,0.5,(0,255,0),thickness=2)
+            cv2.putText(cnt_img, str(area),(cx+10,cy+60),font,0.5,(0,255,150),thickness=2)
             
             
             
         
         #reshaping to have each row be a block
         block_det=np.reshape(block_det,(int(block_det.size/4), 4))
-        
         #saving
         self.block_detections=block_det
         # print("\n")
@@ -379,6 +377,8 @@ class Camera():
             d = label["color"][0] - H_mean
             if abs(d) < abs(min_dist[0]):
                 min_dist = (d, label["id"])
+        if min_dist[1]=="red2":
+            min_dist=(0,"red")
         return min_dist[1]     
         
         
@@ -455,10 +455,10 @@ class Camera():
         
         # using plane solved during calibration to solve z offset
         if(self.cameraCalibrated==True): 
-            A,B,C,D=self.planar_coefs
-            offset_z=(-1*D-A*world_coordinate[0]-B*world_coordinate[1])/C
+            A,B,C=self.planar_coefs
+            offset_z=(A*world_coordinate[0]+B*world_coordinate[1]+C)
             world_coordinate[2]-=offset_z
-        return world_coordinate[:,:3]
+        return (world_coordinate[0,0],world_coordinate[1,0],world_coordinate[2,0])
     
     def virtualCamera(self):
         

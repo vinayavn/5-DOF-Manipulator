@@ -92,13 +92,60 @@ class StateMachine():
             
         if self.next_state == "sort":
             self.pick_and_sort()
+            
+        if self.next_state == "stack":
+            self.pick_and_stack()
         
     """Functions run for each state"""
+    # Event 1
     def pick_and_sort(self):
+          
+            
+                
+            
+            
+            # # define the positions for sorting
+            # left_point1 = np.array([-75, -75, 20])
+            # left_point2 = np.array([-125, -75, 20])
+            # left_point3 = np.array([-175, -75, 20])
+            
+            # right_point1 = np.array([75, -75, 20])
+            # right_point2 = np.array([125, -75, 20])
+            # right_point3 = np.array([175, -75, 20])
+            
+            # # calculate the joint angles for these points
+            # joint_angles_left1 = IK_geometric(left_point1)
+            # joint_angles_left2 = IK_geometric(left_point2)    
+            # joint_angles_left3 = IK_geometric(left_point3)
+        
+            # joint_angles_right1 = IK_geometric(right_point1)
+            # joint_angles_right2 = IK_geometric(right_point2)
+            # joint_angles_right3 = IK_geometric(right_point3)
+        
+         
+        
         
         
         
         pass
+    
+    
+    # Event 2
+    def pick_and_stack(self):
+        pass
+        # april tag locations
+        # april_tag1=np.array([-250, -25])
+        # april_tag2=np.array([250,-25])
+        # april_tag3=np.array([250, 275])
+        # april_tag4=np.array([-250,275])
+        # if self.camera.cameraCalibrated == True:
+        #         hsv_img=cv2.cvtColor(self.camera.VideoFrame, cv2.COLOR_RGB2HSV)
+        #         cnt_img=self.camera.VideoFrame.copy()    
+        #         #masking out robot arm base, this needs some tuning
+        #         mask = np.zeros_like(hsv_img[:,:,0], dtype=np.uint8)
+        #         cv2.rectangle(mask, (140,35),(1140,685), 255, cv2.FILLED)
+        #         cv2.rectangle(mask, (565,385),(715,685), 0, cv2.FILLED)
+            
         
     
 
@@ -270,36 +317,48 @@ class StateMachine():
         
         
         self.camera.inv_extrinsic = np.linalg.inv(self.camera.extrinsic_matrix)
+        
         ###### z offset plane solving ######
-        #first, we grab 3 apriltag detections to solve our plane
-        image_view=np.array([])
+        #first, we grab 16 apriltag corner detections to solve our plane
+        image_view=imagePoints[:16,:2]
+        
+        image_view=np.column_stack((image_view,np.ones((16,1)))).astype(int)
+        print(image_view)
+        
         depth_vals=np.array([])
-        i=0
-        for tag in self.camera.tag_detections:
-            if(i>2):
-                break
-            x=int(tag.centre.x)
-            y=int(tag.centre.y)
-            image_view=np.append(image_view,[x,y,1], axis=0)
-            depth_vals=np.append(depth_vals, self.camera.DepthFrameRaw[y][x])
-            i+=1
+        for i in range(5): #taking several samples of depth to make plane solved for more accurate
+            for i in range(image_view.shape[0]):
+                depth_vals=np.append(depth_vals, self.camera.DepthFrameRaw[image_view[i,1]][image_view[i,0]])
+            time.sleep(.5)
+        depth_vals=np.reshape(depth_vals,(int(depth_vals.shape[0]/5),5))
+        depth_vals=np.mean(depth_vals,axis=1)
         
         # then, we do this block of math to transform from the image frame to the world frame
-        # we will use the 3 points in the world frame to define our plane
-        image_view=np.reshape(image_view, (3,3))
-        camera_view=np.row_stack((image_view[0]*depth_vals[0],image_view[1]*depth_vals[1], image_view[2]*depth_vals[2]))
+        # we will use the 16 points in the world frame to define our plane
+        
+        camera_view=image_view*depth_vals.T[:,np.newaxis]
         camera_view=  np.matmul(self.camera.inv_intrinsic, camera_view.T)
-        camera_view=np.append(camera_view, np.ones((1,3)), axis=0)
+        camera_view=np.append(camera_view, np.ones((1,image_view.shape[0])), axis=0)
         world_view=np.matmul(self.camera.inv_extrinsic,camera_view)
-
+        
         # then, it's quite a simple process to solve for the plane's coefficients, and then send them 
         # to self.camera.planar_coefs to be used elsewhere
-        points_to_solve=world_view.T
-        points_to_solve=np.delete(points_to_solve,3,1)  
-        v1=points_to_solve[2]-points_to_solve[0]
-        v2=points_to_solve[1]-points_to_solve[0]
-        cp=np.cross(v1,v2)
-        self.camera.planar_coefs=np.append(cp,np.dot(cp,points_to_solve[2]))
+        points_to_solve=world_view[:3].T
+        print(image_view)
+        print("to")
+        print(points_to_solve)  
+        
+        
+        (rows, cols) = points_to_solve.shape
+        G = np.ones((rows, 3))
+        G[:, 0] = points_to_solve[:, 0]  #X
+        G[:, 1] = points_to_solve[:, 1]  #Y
+        Z = points_to_solve[:, 2]
+        (a, b, c,),_,_,_ = np.linalg.lstsq(G, Z, rcond=None)
+        
+        print((a,b,c))
+        
+        self.camera.planar_coefs=[a,b,c]
         
         
         self.status_message = "Calibration - Completed Calibration"

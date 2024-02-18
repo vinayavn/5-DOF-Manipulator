@@ -110,6 +110,8 @@ class Gui(QMainWindow):
         self.ui.btnUser7.clicked.connect(self.sm.clear)
         self.ui.btnUser8.setText('Pick and Sort')
         self.ui.btnUser8.clicked.connect(partial(nxt_if_arm_init, 'sort'))
+        self.ui.btnUser9.setText('Pick and Stack')
+        self.ui.btnUser9.clicked.connect(partial(nxt_if_arm_init, 'stack'))
         
         # Sliders
         for sldr in self.joint_sliders:
