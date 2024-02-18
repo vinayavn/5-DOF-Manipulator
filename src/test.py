@@ -97,6 +97,7 @@ class StateMachine():
             self.pick_and_stack()
         
     """Functions run for each state"""
+
     # Event 1
     def pick_and_sort(self):
         if self.camera.cameraCalibrated == True:
@@ -134,9 +135,8 @@ class StateMachine():
                     time.sleep(3)
                     self.rxarm.set_positions(des_joint_angle2)
                     self.rxarm.set_open()
+                    self.rxarm.set_positions(des_joint_angle1)
                     
-                    # back to initial position
-                    self.rxarm.set_positions([0, 0, 0, 0, 0])
   
                 # sorting large blocks
                 elif area >= 1000 and y > 0: # the large blocks are in positive side
@@ -161,9 +161,7 @@ class StateMachine():
                     time.sleep(3)
                     self.rxarm.set_positions(des_joint_angle2)
                     self.rxarm.set_open()
-                    
-                    # back to initial position
-                    self.rxarm.set_positions([0, 0, 0, 0, 0])
+                    self.rxarm.set_positions(des_joint_angle1)
                     
                     
                 
@@ -189,13 +187,6 @@ class StateMachine():
             # joint_angles_right1 = IK_geometric(right_point1)
             # joint_angles_right2 = IK_geometric(right_point2)
             # joint_angles_right3 = IK_geometric(right_point3)
-        
-         
-        
-        
-        
-        
-        pass
     
     
     # Event 2

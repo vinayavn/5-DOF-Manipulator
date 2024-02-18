@@ -241,12 +241,14 @@ class Gui(QMainWindow):
                                                 (pt.x(), pt.y(), z))
             
             #using camera function to transform tto world coordinates for readout
-            world_coordinate=self.camera.transform_pixel_2_world(np.array([pt.x(),pt.y(),z]))
+            if self.camera.cameraCalibrated==True:
+                world_coordinate=self.camera.transform_pixel_2_world(np.array([pt.x(),pt.y(),z]))
             
             
             # show x, y and z coordinate in mm at GUI
             self.ui.rdoutMouseWorld.setText("(%.0f,%.0f,%.0f)" %
             (world_coordinate[0], world_coordinate[1], world_coordinate[2]))
+            #print(world_coordinate[3])
             
 
     # def calibrateMousePress(self, mouse_event):
@@ -275,8 +277,8 @@ class Gui(QMainWindow):
             world_coordinate=self.camera.transform_pixel_2_world(np.array([pt.x(),pt.y(),z]))
             
             # get joint angles based on click
-            x_base, y_base, z_base = world_coordinate[0][0], world_coordinate[1][0], world_coordinate[2][0]
-            pose1 = np.array([x_base, y_base, z_base + 100]) 
+            x_base, y_base, z_base = world_coordinate[0], world_coordinate[1], world_coordinate[2]
+            pose1 = np.array([x_base, y_base, z_base + 50]) 
             pose2 = np.array([x_base, y_base, z_base + 10])
             
             joint_angles1 = IK_geometric(pose1)

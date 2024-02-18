@@ -99,7 +99,69 @@ class StateMachine():
     """Functions run for each state"""
     # Event 1
     def pick_and_sort(self):
-          
+        if self.camera.cameraCalibrated == True:
+            print("I'm in the pick and sort!!")
+            
+            blocks = self.camera.block_detections
+            count_s = 0
+            count_l = 0
+            
+            for i, block in enumerate(blocks):
+                area = block[i][3]
+                block_pos = block[i][0]
+                x, y, z = block_pos 
+                
+                # sorting small blocks
+                if area < 1000 and y > 0: # the small blocks are in postive side 
+                    print("Small block now!!!")
+                    
+                    block_joint_angle1 = IK_geometric(np.array([x, y, z + 50]))
+                    block_joint_angle2 = IK_geometric(block_pos)
+                    des_joint_angle1 = IK_geometric(np.array([(-75 - 50*count_s), -75, 70]))
+                    des_joint_angle2 = IK_geometric(np.array([(-75 - 50*count_s), -75, 20]))
+                    count_s += 1
+                    
+                    # grap the small block
+                    self.rxarm.set_positions(block_joint_angle1)
+                    time.sleep(3)
+                    self.rxarm.set_positions(block_joint_angle2)
+                    time.sleep(3)
+                    self.rxarm.set_closed()
+                    
+                    # place the small block
+                    time.sleep(3)
+                    self.rxarm.set_positions(des_joint_angle1)
+                    time.sleep(3)
+                    self.rxarm.set_positions(des_joint_angle2)
+                    self.rxarm.set_open()
+                    self.rxarm.set_positions(des_joint_angle1)
+                    
+  
+                # sorting large blocks
+                elif area >= 1000 and y > 0: # the large blocks are in positive side
+                    
+                    print("Large block now!!!")
+                    block_joint_angle1 = IK_geometric(np.array([x, y, z + 50]))
+                    block_joint_angle2 = IK_geometric(block_pos)
+                    des_joint_angle1 = IK_geometric(np.array([(75 + 50*count_l), -75, 70]))
+                    des_joint_angle2 = IK_geometric(np.array([(75 + 50*count_l), -75, 20]))
+                    count_l += 1
+                    
+                    # grap the small block
+                    self.rxarm.set_positions(block_joint_angle1)
+                    time.sleep(3)
+                    self.rxarm.set_positions(block_joint_angle2)
+                    time.sleep(3)
+                    self.rxarm.set_closed()
+                    
+                    # place the small block
+                    time.sleep(3)
+                    self.rxarm.set_positions(des_joint_angle1)
+                    time.sleep(3)
+                    self.rxarm.set_positions(des_joint_angle2)
+                    self.rxarm.set_open()
+                    self.rxarm.set_positions(des_joint_angle1)
+        
             
                 
             
@@ -246,7 +308,7 @@ class StateMachine():
         self.next_state = "idle"
             
         
-        self.status_message = "Calibration - Beginning Calibration"
+        self.status_message = "Calibration - In Progress"
         
         #########  homography part ######### 
         #assembling a list of the locations of the apriltags in the image frame
@@ -294,13 +356,13 @@ class StateMachine():
         #now we gather a list of the image-view locations of the apriltags
         
         for tag in self.camera.tag_detections: 
+            
             for i in range(4):
                 x = tag.corners[i].x
                 y = tag.corners[i].y
                 imagePoints.append([x, y])
       
         imagePoints = np.array(imagePoints)
-
         
         # intrinsic matrix 
         intrinsic_matrix = self.camera.intrinsic_matrix
@@ -315,27 +377,24 @@ class StateMachine():
         self.camera.extrinsic_matrix[:3, :3] = R
         self.camera.extrinsic_matrix[:3, 3] = tvec.ravel()
         
-        
         self.camera.inv_extrinsic = np.linalg.inv(self.camera.extrinsic_matrix)
         
         ###### z offset plane solving ######
         #first, we grab 16 apriltag corner detections to solve our plane
         image_view=imagePoints[:16,:2]
+        image_view=np.column_stack((image_view,np.ones((int(image_view.shape[0]),1)))).astype(int)
         
-        image_view=np.column_stack((image_view,np.ones((16,1)))).astype(int)
-        print(image_view)
-        
+        #sampling depth data
         depth_vals=np.array([])
         for i in range(5): #taking several samples of depth to make plane solved for more accurate
-            for i in range(image_view.shape[0]):
-                depth_vals=np.append(depth_vals, self.camera.DepthFrameRaw[image_view[i,1]][image_view[i,0]])
+            for j in range(image_view.shape[0]):
+                depth_vals=np.append(depth_vals,self.camera.DepthFrameRaw[image_view[j,1]][image_view[j,0]])
             time.sleep(.5)
-        depth_vals=np.reshape(depth_vals,(int(depth_vals.shape[0]/5),5))
+        depth_vals=np.reshape(np.transpose(depth_vals),(int(depth_vals.shape[0]/5),5),order='F')
         depth_vals=np.mean(depth_vals,axis=1)
         
         # then, we do this block of math to transform from the image frame to the world frame
         # we will use the 16 points in the world frame to define our plane
-        
         camera_view=image_view*depth_vals.T[:,np.newaxis]
         camera_view=  np.matmul(self.camera.inv_intrinsic, camera_view.T)
         camera_view=np.append(camera_view, np.ones((1,image_view.shape[0])), axis=0)
@@ -343,23 +402,16 @@ class StateMachine():
         
         # then, it's quite a simple process to solve for the plane's coefficients, and then send them 
         # to self.camera.planar_coefs to be used elsewhere
-        points_to_solve=world_view[:3].T
-        print(image_view)
-        print("to")
-        print(points_to_solve)  
-        
+        points_to_solve=world_view[:3].T        
         
         (rows, cols) = points_to_solve.shape
         G = np.ones((rows, 3))
-        G[:, 0] = points_to_solve[:, 0]  #X
+        G[:, 0] = points_to_solve[:, 0]  #X 
         G[:, 1] = points_to_solve[:, 1]  #Y
         Z = points_to_solve[:, 2]
-        (a, b, c,),_,_,_ = np.linalg.lstsq(G, Z, rcond=None)
-        
-        print((a,b,c))
+        (a, b, c),_,_,_ = np.linalg.lstsq(G, Z, rcond=None)
         
         self.camera.planar_coefs=[a,b,c]
-        
         
         self.status_message = "Calibration - Completed Calibration"
         self.camera.cameraCalibrated = True

@@ -247,13 +247,13 @@ class Camera():
             
         thresh=cv2.bitwise_and(thresh,mask)
         
-        cv2.imshow('pre-filters',thresh)
+        #cv2.imshow('pre-filters',thresh)
         
         kernel=np.ones((5,5),np.uint8)
         thresh=cv2.erode(thresh, kernel, iterations=2)  
         thresh=cv2.dilate(thresh,kernel,iterations=2)
         
-        cv2.imshow('between',thresh)
+        #cv2.imshow('between',thresh)
         
         thresh=cv2.blur(thresh, (10,10))
         _,thresh=cv2.threshold(thresh, 175,255,cv2.THRESH_BINARY)
@@ -261,7 +261,7 @@ class Camera():
         #function call for finding color label values
         #self.characterize_color(hsv_img,thresh)
         
-        cv2.imshow('thresh',thresh)   
+        #cv2.imshow('thresh',thresh)   
         
         #this is the contours which are colored white in thresh
         block_contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -457,7 +457,7 @@ class Camera():
         if(self.cameraCalibrated==True): 
             A,B,C=self.planar_coefs
             offset_z=(A*world_coordinate[0]+B*world_coordinate[1]+C)
-            world_coordinate[2]-=offset_z
+            world_coordinate[2,0]-=offset_z
         return (world_coordinate[0,0],world_coordinate[1,0],world_coordinate[2,0])
     
     def virtualCamera(self):
