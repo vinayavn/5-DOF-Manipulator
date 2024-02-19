@@ -112,6 +112,8 @@ class Gui(QMainWindow):
         self.ui.btnUser8.clicked.connect(partial(nxt_if_arm_init, 'sort'))
         self.ui.btnUser9.setText('Pick and Stack')
         self.ui.btnUser9.clicked.connect(partial(nxt_if_arm_init, 'stack'))
+        self.ui.btnUser10.setText('Line Em Up')
+        self.ui.btnUser10.clicked.connect(partial(nxt_if_arm_init,'line'))
         
         # Sliders
         for sldr in self.joint_sliders:
@@ -240,9 +242,11 @@ class Gui(QMainWindow):
             self.ui.rdoutMousePixels.setText("(%.0f,%.0f,%.0f)" %
                                                 (pt.x(), pt.y(), z))
             
+            world_coordinate=np.array([pt.x(),pt.y(),z])
+
             #using camera function to transform tto world coordinates for readout
             if self.camera.cameraCalibrated==True:
-                world_coordinate=self.camera.transform_pixel_2_world(np.array([pt.x(),pt.y(),z]))
+                world_coordinate=self.camera.transform_pixel_2_world(world_coordinate)
             
             
             # show x, y and z coordinate in mm at GUI

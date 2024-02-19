@@ -168,7 +168,7 @@ def IK_geometric(pose):
     l1, l2, l3, l4 = 103.91, 205.73, 200, 174.15
     beta = m.atan2(50, 200)
     xt, yt, zt = pose[0], pose[1], pose[2]
-    xc, yc, zc = xt, yt, (zt + l4) # wrist joint position
+    xc, yc, zc = xt, yt, (zt + l4) # wrist joint position   
     try:
         # joint angle 1
         theta1 = -m.atan2(xc, yc)
@@ -193,37 +193,87 @@ def IK_geometric(pose):
     
     return joint_angles
 
-def IK_geometric2(pose):
+def IK_geometric2(pose, angle):
+    joint_angles = np.array([])
+    
     # Robot parameters
     l1, l2, l3, l4 = 103.91, 205.73, 200, 174.15
-    xt, yt, zt, block_angle = pose[0], pose[1], pose[2], pose[3]
     beta = m.atan2(50, 200)
+    xt, yt, zt = pose[0], pose[1], pose[2]
+    xc, yc, zc = xt, yt, (zt + l4) 
     
-    # joint angle 1
-    theta1 = -m.atan2(xt, yt)
-    
-    # wrist joint position
-    xc, yc, zc = (xt - l4*m.sin(theta1)), (yt - l4*m.cos(theta1)), zt
-    
-    # joint angle 3
-    r = m.sqrt(xc**2 + yc**2)
-    s = zc - l1
-    theta3_temp1 = m.pi - m.acos((l2**2 + l3**2 - r**2 - s**2)/(2*l2*l3))
-    theta3 = -(m.pi/2 - beta - theta3_temp1)
-    
-    # joint angle 2
-    theta2_temp1 = m.pi/2 - (m.atan2(s,r) + m.atan2(l3*m.sin(theta3_temp1), (l2 + l3*m.cos(theta3_temp1))))
-    theta2 = theta2_temp1 - beta
-    
-    # joint angle 4
-    theta4 = m.pi/2 - (theta2_temp1 + theta3_temp1)
-    
-    # joint angle 5
-    theta5 = 0
-    
-    joint_angles = np.array([theta1, theta2, theta3, theta4, theta5])
-    
+    try:
+        # joint angle 1
+        theta1 = -m.atan2(xc, yc)
+        # joint angle 3
+        r = m.sqrt(xc**2 + yc**2)
+        s = zc - l1
+        theta3_temp1 = m.pi - m.acos((l2**2 + l3**2 - r**2 - s**2)/(2*l2*l3))
+        theta3 = - (m.pi/2 - beta - theta3_temp1)
+        # joint angle 2
+        theta2_temp1 = m.pi/2 - (m.atan(s/r) + m.atan(l3 * m.sin(theta3_temp1)/(l2 + l3 * m.cos(theta3_temp1))))
+        theta2 = theta2_temp1 - beta
+        # joint angle 4
+        theta4 = m.pi - (theta2_temp1 + theta3_temp1)
+        # joint angle 5
+        theta5 = theta1 + (angle/180) * m.pi
+        
+        if abs(theta1) > m.pi/2:
+            theta5 = theta1
+        
+        joint_angles = np.array([theta1, theta2, theta3, theta4, theta5])
+        
+    except Exception as e:
+        
+        print(f"Not reachable position with error: {e}")
+
     return joint_angles
+
+def IK_geometric3(pose, angle):
+    # Robot parameters
+    l1, l2, l3, l4 = 103.91, 205.73, 200, 174.15
+    beta = m.atan2(50, 200)
+    xt, yt, zt = pose[0], pose[1], pose[2]
+
+    try:
+        # First approach calculations
+        xc, yc, zc = xt, yt, (zt + l4)
+        theta1 = -m.atan2(xc, yc)
+        r = m.sqrt(xc**2 + yc**2)
+        s = zc - l1
+        theta3_temp1 = m.pi - m.acos((l2**2 + l3**2 - r**2 - s**2) / (2 * l2 * l3))
+        theta3 = -(m.pi / 2 - beta - theta3_temp1)
+        theta2_temp1 = m.pi / 2 - (m.atan2(s, r) + m.atan2(l3 * m.sin(theta3_temp1), (l2 + l3 * m.cos(theta3_temp1))))
+        theta2 = theta2_temp1 - beta
+        theta4 = m.pi - (theta2_temp1 + theta3_temp1)
+        theta5 = theta1 + (angle / 180) * m.pi
+
+        if abs(theta1) > m.pi / 2:
+            theta5 = theta1
+        joint_angles = np.array([theta1, theta2, theta3, theta4, theta5])
+    except Exception as e1:
+        try:
+            # Second approach calculations
+            theta = m.atan2(xt, yt)
+            xc, yc, zc = (xt - l4 * m.sin(theta)), (yt - l4 * m.cos(theta)), zt
+            r = m.sqrt(xc**2 + yc**2)
+            s = zc - l1
+            
+            theta1 = - theta
+            theta3_temp1 = m.pi - m.acos((l2**2 + l3**2 - r**2 - s**2) / (2 * l2 * l3))
+            theta3 = -(m.pi / 2 - beta - theta3_temp1)
+            theta2_temp1 = m.pi / 2 - (m.atan2(s, r) + m.atan2(l3 * m.sin(theta3_temp1), (l2 + l3 * m.cos(theta3_temp1))))
+            theta2 = theta2_temp1 - beta
+            theta4 = m.pi / 2 - (theta2_temp1 + theta3_temp1)
+            theta5 = 0
+
+            joint_angles = np.array([theta1, theta2, theta3, theta4, theta5])
+        except Exception as e2:
+            print(f"Not reachable position with errors: {e1}, {e2}")
+            joint_angles = np.array([])
+
+    return joint_angles
+    
 
 
 if __name__ == "__main__":

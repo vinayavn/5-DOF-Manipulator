@@ -63,15 +63,15 @@ class Camera():
         self.planar_coefs=np.array([])
         """ block info """
         self.block_contours = np.array([])
-        self.block_detections = np.array([])
+        self.block_detections = np.array([],dtype=object)
         self.colors= list((
-            {'id': 'red', 'color': (0, 170, 100)},
-            {'id': 'red2', 'color': (175, 170, 100)},
-            {'id': 'orange', 'color': (10, 180, 170)},
-            {'id': 'yellow', 'color': (24, 184, 173)},
-            {'id': 'green', 'color': (74, 135, 105)},
-            {'id': 'blue', 'color': (104, 200, 107)},
-            {'id': 'violet', 'color': (113, 120, 95)})
+            {'id': 'red', 'color': (0, 170, 100),'order':0},
+            {'id': 'red2', 'color': (175, 170, 100),'order':0},
+            {'id': 'orange', 'color': (10, 180, 170),'order':1},
+            {'id': 'yellow', 'color': (24, 184, 173),'order':2},
+            {'id': 'green', 'color': (74, 135, 105),'order':3},
+            {'id': 'blue', 'color': (104, 200, 107),'order':4},
+            {'id': 'violet', 'color': (113, 120, 95),'order':5})
         )#some of these need to be tuned just a little bit still, 
          #and our current color labeling only uses H
         self.s_low=38
@@ -79,8 +79,8 @@ class Camera():
         self.s_high=255
         self.v_high=255
 
-        self.h_low= [0,50,95,170,20]
-        self.h_high=[35,90,150,180,30]
+        self.h_low= [0,50,95,170]
+        self.h_high=[35,90,150,180]
 
     def processVideoFrame(self):
         """!
@@ -235,7 +235,7 @@ class Camera():
         #masking out robot arm base, this needs some tuning
         mask = np.zeros_like(hsv_img[:,:,0], dtype=np.uint8)
         cv2.rectangle(mask, (140,35),(1140,685), 255, cv2.FILLED)
-        cv2.rectangle(mask, (565,385),(715,685), 0, cv2.FILLED)
+        cv2.rectangle(mask, (565,360),(715,685), 0, cv2.FILLED)
 
         #this is a binary image that is the result of (mask && inside our depth range)
         thresh=np.zeros_like(hsv_img[:,:,0], dtype=np.uint8)
@@ -272,21 +272,16 @@ class Camera():
         
         #for each block in the frame, we want some information
         for contour in block_contours:
-            #color label
-            color = self.retrieve_area_color(hsv_img, contour, self.colors)
             #location and orientation
             rectangle=cv2.minAreaRect(contour)
-            centre_x , centre_y=rectangle[0]
-            theta = int(rectangle[2])
-            
             width, height = rectangle[1]
+            if width/height>1.5 or height/width > 1.5:
+                continue
             area = width * height
-            
-            
-            
-            
-            #draw box over contour
-            cv2.drawContours(cnt_img,[np.int0(cv2.boxPoints(cv2.minAreaRect(contour)))], 0, (255,0,0),1)
+            theta = int(rectangle[2])
+           
+            #color label
+            color,order= self.retrieve_area_color(hsv_img, contour, self.colors)
            
             #finding center of contour
             M = cv2.moments(contour)
@@ -297,14 +292,26 @@ class Camera():
                 cx = int(M['m10']/.0001)
                 cy = int(M['m01']/.0001)
 
+            #sampling depth to detect stacks
+            off=[-5,0,5]
+            deps=[]
+            for i in range(3):
+                for j in range(3):
+                    deps.append(self.DepthFrameRaw[cy+off[i]][cx+off[j]])
+            depth=min(deps)
+            
             #transforming pixel to world
-            world=self.transform_pixel_2_world(np.array([cx,cy,self.DepthFrameRaw[cy][cx]]))
+            world=self.transform_pixel_2_world(np.array([cx,cy,depth]))
+            #excluding distractors (triangles and semis)
+            if world[2]<=19:
+                continue
             world=(int(world[0]),int(world[1]),int(world[2]))
 
             #saving all useful info about detected blocks    
-            block_det=np.append(block_det,[world, theta, area, color])
+            block_det=np.append(block_det,[world, theta, area, color,order])
             
             #labelling blocks in image frame
+            cv2.drawContours(cnt_img,[np.int0(cv2.boxPoints(cv2.minAreaRect(contour)))], 0, (255,0,0),1)
             cv2.putText(cnt_img, color, (cx-30, cy-40), font, 1.0, (0,255,255), thickness=2)
             cv2.putText(cnt_img, str(int(theta)), (cx, cy), font, 0.5, (255,255,255), thickness=2)
             location=f"({world[0]}, {world[1]}, {world[2]})"
@@ -316,7 +323,7 @@ class Camera():
             
         
         #reshaping to have each row be a block
-        block_det=np.reshape(block_det,(int(block_det.size/4), 4))
+        block_det=np.reshape(block_det,(int(block_det.size/5), 5))
         #saving
         self.block_detections=block_det
         # print("\n")
@@ -373,13 +380,15 @@ class Camera():
         
         #finding the color label with a hue value closest to the current block
         min_dist = (np.inf,None)
+        order=0
         for label in labels:
             d = label["color"][0] - H_mean
             if abs(d) < abs(min_dist[0]):
                 min_dist = (d, label["id"])
+                order=label['order']
         if min_dist[1]=="red2":
             min_dist=(0,"red")
-        return min_dist[1]     
+        return min_dist[1],order
         
         
         

@@ -106,87 +106,75 @@ class StateMachine():
             blocks = self.camera.block_detections
             count_s = 0
             count_l = 0
-            
-            for i, block in enumerate(blocks):
-                area = block[i][3]
-                block_pos = block[i][0]
+
+            for block in blocks:
+                block_pos = block[0]
+                block_angle = block[1]
+                area = block[2]
+                
                 x, y, z = block_pos 
                 
                 # sorting small blocks
-                if area < 1000 and y > 0: # the small blocks are in postive side 
+                if area < 1300 and y > 0: # the small blocks are in postive side 
                     print("Small block now!!!")
                     
-                    block_joint_angle1 = IK_geometric(np.array([x, y, z + 50]))
-                    block_joint_angle2 = IK_geometric(block_pos)
-                    des_joint_angle1 = IK_geometric(np.array([(-75 - 50*count_s), -75, 70]))
-                    des_joint_angle2 = IK_geometric(np.array([(-75 - 50*count_s), -75, 20]))
+                    block_joint_angle1 = IK_geometric2(np.array([x, y, z + 130]), block_angle)
+                    block_joint_angle2 = IK_geometric2(block_pos, block_angle)
+                    des_joint_angle1 = IK_geometric2(np.array([(-75 - 70*count_s), -75, 130]), block_angle)
+                    des_joint_angle2 = IK_geometric2(np.array([(-75 - 70*count_s), -75, 20]), block_angle)
                     count_s += 1
                     
                     # grap the small block
                     self.rxarm.set_positions(block_joint_angle1)
-                    time.sleep(3)
+                    time.sleep(2)
                     self.rxarm.set_positions(block_joint_angle2)
-                    time.sleep(3)
+                    time.sleep(2)
                     self.rxarm.set_closed()
+                    time.sleep(2)
+                    self.rxarm.set_positions(block_joint_angle1)
+                    time.sleep(2)
                     
                     # place the small block
-                    time.sleep(3)
                     self.rxarm.set_positions(des_joint_angle1)
-                    time.sleep(3)
+                    time.sleep(2)
                     self.rxarm.set_positions(des_joint_angle2)
+                    time.sleep(2)
                     self.rxarm.set_open()
-                    self.rxarm.set_positions(des_joint_angle1)
-                    
+                    time.sleep(2)
+                    self.rxarm.set_positions(des_joint_angle1) 
+                    time.sleep(2)
   
                 # sorting large blocks
-                elif area >= 1000 and y > 0: # the large blocks are in positive side
+                elif area >= 1300 and y > 0: # the large blocks are in positive side
                     
                     print("Large block now!!!")
-                    block_joint_angle1 = IK_geometric(np.array([x, y, z + 50]))
-                    block_joint_angle2 = IK_geometric(block_pos)
-                    des_joint_angle1 = IK_geometric(np.array([(75 + 50*count_l), -75, 70]))
-                    des_joint_angle2 = IK_geometric(np.array([(75 + 50*count_l), -75, 20]))
+                    block_joint_angle1 = IK_geometric2(np.array([x, y, z + 130]), block_angle)
+                    block_joint_angle2 = IK_geometric2(block_pos, block_angle)
+                    des_joint_angle1 = IK_geometric2(np.array([(75 + 70*count_l), -75, 130]), block_angle)
+                    des_joint_angle2 = IK_geometric2(np.array([(75 + 70*count_l), -75, 20]), block_angle)
                     count_l += 1
                     
                     # grap the small block
                     self.rxarm.set_positions(block_joint_angle1)
-                    time.sleep(3)
+                    time.sleep(2)
                     self.rxarm.set_positions(block_joint_angle2)
-                    time.sleep(3)
+                    time.sleep(2)
                     self.rxarm.set_closed()
+                    time.sleep(2)
+                    self.rxarm.set_positions(block_joint_angle1)
+                    time.sleep(2)
                     
                     # place the small block
-                    time.sleep(3)
                     self.rxarm.set_positions(des_joint_angle1)
-                    time.sleep(3)
+                    time.sleep(2)
                     self.rxarm.set_positions(des_joint_angle2)
+                    time.sleep(2)
                     self.rxarm.set_open()
+                    time.sleep(2)
                     self.rxarm.set_positions(des_joint_angle1)
-                    
-                    
-                
-                    
+                    time.sleep(2)
             
-                
-            
-            
-            # # define the positions for sorting
-            # left_point1 = np.array([-75, -75, 20])
-            # left_point2 = np.array([-125, -75, 20])
-            # left_point3 = np.array([-175, -75, 20])
-            
-            # right_point1 = np.array([75, -75, 20])
-            # right_point2 = np.array([125, -75, 20])
-            # right_point3 = np.array([175, -75, 20])
-            
-            # # calculate the joint angles for these points
-            # joint_angles_left1 = IK_geometric(left_point1)
-            # joint_angles_left2 = IK_geometric(left_point2)    
-            # joint_angles_left3 = IK_geometric(left_point3)
-        
-            # joint_angles_right1 = IK_geometric(right_point1)
-            # joint_angles_right2 = IK_geometric(right_point2)
-            # joint_angles_right3 = IK_geometric(right_point3)
+            self.rxarm.set_positions(np.array([0, 0, 0, 0, 0]))   
     
     
     # Event 2
@@ -195,12 +183,10 @@ class StateMachine():
         # time limit is 120 seconds
         # block locations are within the april tag boundary, ignore the boundary outside of it
         # april tag locations
-        april_tag_locations=np.array([[-250, -25,0], [250, -25,0], [250, 275,0], [-250,275,0]])
+        april_tag_locations=np.array([[-250, -25,0], [250, -25,0]])
         # each april tag locations as a numpy array
         destination1=np.array([-250, -25,0])
         destination2=np.array([250,-25,0])
-        destination3=np.array([250, 275,0])
-        destination4=np.array([-250,275,0])
         
         if self.camera.cameraCalibrated == True:
             print("I'm in the pick and sort!!")
@@ -209,13 +195,13 @@ class StateMachine():
             count_s = 1
             count_l = 1
             
-            for i, block in enumerate(blocks):
-                area = block[i][3]
-                block_pos = block[i][0]
+            for block in blocks:
+                area = block[2]
+                block_pos = block[0]
                 x, y, z = block_pos 
                 
                
-                if area < 1000:   
+                if area < 1000 :   
                     block_joint_angle1 = IK_geometric(np.array([x, y, z + 50]))
                     block_joint_angle2 = IK_geometric(block_pos)
                     des_joint_angle1 = IK_geometric(np.array(april_tag_locations[0][0],april_tag_locations[0][1],april_tag_locations[0][2]+50*count_s))
@@ -228,12 +214,14 @@ class StateMachine():
                     self.rxarm.set_positions(block_joint_angle2)
                     time.sleep(3)
                     self.rxarm.set_closed()
-                    
+                    time.sleep(3)
+                    self.rxarm.set_positions(block_joint_angle1)
                     # place the small block
                     time.sleep(3)
                     self.rxarm.set_positions(des_joint_angle1)
                     time.sleep(3)
                     self.rxarm.set_positions(des_joint_angle2)
+                    time.sleep(3)
                     self.rxarm.set_open()
                     
                     # back to initial position
@@ -242,7 +230,7 @@ class StateMachine():
                 # sorting large blocks
                 elif area >= 1000 :
                     
-                    print("Large block now!!!")
+                 
                     block_joint_angle1 = IK_geometric(np.array([x, y, z + 50]))
                     block_joint_angle2 = IK_geometric(block_pos)
                     des_joint_angle1 = IK_geometric(np.array(april_tag_locations[1][0],april_tag_locations[1][1],april_tag_locations[1][2]+50*count_s))
@@ -255,7 +243,8 @@ class StateMachine():
                     self.rxarm.set_positions(block_joint_angle2)
                     time.sleep(3)
                     self.rxarm.set_closed()
-                    
+                    time.sleep(3)
+                    self.rxarm.set_positions(block_joint_angle1)
                     # place the small block
                     time.sleep(3)
                     self.rxarm.set_positions(des_joint_angle1)
@@ -266,8 +255,100 @@ class StateMachine():
                     # back to initial position
                     self.rxarm.set_positions([0, 0, 0, 0, 0])
              
-        
+    #Event 3
+    def line_em_up(self):
+        if self.camera.cameraCalibrated == True:
+            print("Lining 'em up!")
+            complete=False
+            while not complete:
+                blocks = self.camera.block_detections.copy()
+                blocks=sorted(blocks,key=self.color_key)
+                count_s = 0
+                count_l = 0
+
+                for block in blocks:
+                    area = block[2]
+                    block_pos = block[0]
+                    x, y, z = block_pos 
+                    
+                    # sorting small blocks
+                    if area < 1300 and y > 0: # the small blocks are in postive side 
+                        print("Small block now!!!")
+                        
+                        block_joint_angle1 = IK_geometric(np.array([x, y, z + 130]))
+                        block_joint_angle2 = IK_geometric(block_pos)
+                        des_joint_angle1 = IK_geometric(np.array([-300, (-125+75*count_s), 130]))
+                        des_joint_angle2 = IK_geometric(np.array([-300, (-125+75*count_s), 20]))
+                        count_s += 1
+                        
+                        # grap the small block
+                        self.rxarm.set_positions(block_joint_angle1)
+                        time.sleep(2)
+                        self.rxarm.set_positions(block_joint_angle2)
+                        time.sleep(2)
+                        self.rxarm.set_closed()
+                        time.sleep(2)
+                        self.rxarm.set_positions(block_joint_angle1)
+                        time.sleep(2)
+                        
+                        # place the small block
+                        self.rxarm.set_positions(des_joint_angle1)
+                        time.sleep(2)
+                        self.rxarm.set_positions(des_joint_angle2)
+                        time.sleep(2)
+                        self.rxarm.set_open()
+                        time.sleep(2)
+                        self.rxarm.set_positions(des_joint_angle1) 
+                        time.sleep(2)
     
+                    # sorting large blocks
+                    elif area >= 1300 and y > 0: # the large blocks are in positive side
+                        
+                        print("Large block now!!!")
+                        block_joint_angle1 = IK_geometric(np.array([x, y, z + 130]))
+                        block_joint_angle2 = IK_geometric(block_pos)
+                        des_joint_angle1 = IK_geometric(np.array([300, (-125+75*count_s), 130]))
+                        des_joint_angle2 = IK_geometric(np.array([300, (-125+75*count_s), 20]))
+                        count_l += 1
+                        
+                        # grap the small block
+                        self.rxarm.set_positions(block_joint_angle1)
+                        time.sleep(2)
+                        self.rxarm.set_positions(block_joint_angle2)
+                        time.sleep(2)
+                        self.rxarm.set_closed()
+                        time.sleep(2)
+                        self.rxarm.set_positions(block_joint_angle1)
+                        time.sleep(2)
+                        
+                        # place the small block
+                        self.rxarm.set_positions(des_joint_angle1)
+                        time.sleep(2)
+                        self.rxarm.set_positions(des_joint_angle2)
+                        time.sleep(2)
+                        self.rxarm.set_open()
+                        time.sleep(2)
+                        self.rxarm.set_positions(des_joint_angle1)
+                        time.sleep(2)
+                
+                self.rxarm.set_positions(np.array([0, 0, 0, 0, 0])) 
+    
+    def color_key(self, block1,block2):
+        """
+        @brief          gives comparison keys for colors, to allow for sorting
+                        r<o<y<b<i<v
+        """
+        key=list((
+            {'red':0},
+            {'orange':1},
+            {'yellow':2},
+            {'green':3},
+            {'blue':4},
+            {'violet':5}
+        ))
+        return key[block1[3]]<key[block2[3]]
+
+
 
     def manual(self):
         """!
