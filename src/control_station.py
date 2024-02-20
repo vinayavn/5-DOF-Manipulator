@@ -114,6 +114,10 @@ class Gui(QMainWindow):
         self.ui.btnUser9.clicked.connect(partial(nxt_if_arm_init, 'stack'))
         self.ui.btnUser10.setText('Line Em Up')
         self.ui.btnUser10.clicked.connect(partial(nxt_if_arm_init,'line'))
+        self.ui.btnUser11.setText('Stack Em High')
+        self.ui.btnUser11.clicked.connect(partial(nxt_if_arm_init,'stack_high'))
+        self.ui.btnUser12.setText('Sky High!!')
+        self.ui.btnUser12.clicked.connect(partial(nxt_if_arm_init,'sky_high'))
         
         # Sliders
         for sldr in self.joint_sliders:

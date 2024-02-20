@@ -41,6 +41,10 @@ class StateMachine():
             [0.0,             0.0,       0.0,          0.0,        0.0]]
         self.recording=[]
         self.gripper_state_recording = []
+        self.count_s = 1
+        self.count_l = 1
+        self.count_sky1 = 1
+        self.count_sky2 = 1
 
     def set_next_state(self, state):
         """!
@@ -95,94 +99,21 @@ class StateMachine():
             
         if self.next_state == "stack":
             self.pick_and_stack()
+            
         if self.next_state == "line":
             self.line_em_up()
-    """Functions run for each state"""
-    # Event 1
-    # def pick_and_sort(self):
-    #     if self.camera.cameraCalibrated == True:
-    #         print("I'm in the pick and sort!!")
-            
-    #         blocks = self.camera.block_detections
-    #         count_s = 0
-    #         count_l = 0
-
-    #         for block in blocks:
-    #             area = block[2]
-    #             block_pos = block[0]
-    #             x, y, z = block_pos 
-                
-    #             # sorting small blocks
-    #             if area < 1300 and y > 0: # the small blocks are in postive side 
-    #                 print("Small block now!!!")
-                    
-    #                 block_joint_angle1 = IK_geometric(np.array([x, y, z + 130]))
-    #                 block_joint_angle2 = IK_geometric(block_pos)
-    #                 des_joint_angle1 = IK_geometric(np.array([(-75 - 70*count_s), -75, 130]))
-    #                 des_joint_angle2 = IK_geometric(np.array([(-75 - 70*count_s), -75, 20]))
-    #                 count_s += 1
-                    
-    #                 # grap the small block
-    #                 self.rxarm.set_positions(block_joint_angle1)
-    #                 time.sleep(2)
-    #                 self.rxarm.set_positions(block_joint_angle2)
-    #                 time.sleep(2)
-    #                 self.rxarm.set_closed()
-    #                 time.sleep(2)
-    #                 self.rxarm.set_positions(block_joint_angle1)
-    #                 time.sleep(2)
-                    
-    #                 # place the small block
-    #                 self.rxarm.set_positions(des_joint_angle1)
-    #                 time.sleep(2)
-    #                 self.rxarm.set_positions(des_joint_angle2)
-    #                 time.sleep(2)
-    #                 self.rxarm.set_open()
-    #                 time.sleep(2)
-    #                 self.rxarm.set_positions(des_joint_angle1) 
-    #                 time.sleep(2)
-  
-    #             # sorting large blocks
-    #             elif area >= 1300 and y > 0: # the large blocks are in positive side
-                    
-    #                 print("Large block now!!!")
-    #                 block_joint_angle1 = IK_geometric(np.array([x, y, z + 130]))
-    #                 block_joint_angle2 = IK_geometric(block_pos)
-    #                 des_joint_angle1 = IK_geometric(np.array([(75 + 70*count_l), -75, 130]))
-    #                 des_joint_angle2 = IK_geometric(np.array([(75 + 70*count_l), -75, 20]))
-    #                 count_l += 1
-                    
-    #                 # grap the small block
-    #                 self.rxarm.set_positions(block_joint_angle1)
-    #                 time.sleep(2)
-    #                 self.rxarm.set_positions(block_joint_angle2)
-    #                 time.sleep(2)
-    #                 self.rxarm.set_closed()
-    #                 time.sleep(2)
-    #                 self.rxarm.set_positions(block_joint_angle1)
-    #                 time.sleep(2)
-                    
-    #                 # place the small block
-    #                 self.rxarm.set_positions(des_joint_angle1)
-    #                 time.sleep(2)
-    #                 self.rxarm.set_positions(des_joint_angle2)
-    #                 time.sleep(2)
-    #                 self.rxarm.set_open()
-    #                 time.sleep(2)
-    #                 self.rxarm.set_positions(des_joint_angle1)
-    #                 time.sleep(2)
-            
-    #         self.rxarm.set_positions(np.array([0, 0, 0, 0, 0]))        
+        
+        if self.next_state == "stack_high":
+            self.stack_high()
+        
+        if self.next_state == "sky_high":
+            self.sky_high()
+        
     def pick_and_sort(self):
         if self.camera.cameraCalibrated == True:
             print("I'm in the pick and sort!!")
-            
-            repeat=True
-            while repeat:
-                blocks = self.camera.block_detections.copy()
-                repeat = self.destack_check(blocks)
-            
-            
+
+            blocks = self.camera.block_detections
             count_s = 0
             count_l = 0
             for block in blocks:
@@ -193,12 +124,12 @@ class StateMachine():
                 x, y, z = block_pos 
                 
                 # sorting small blocks
-                if area < 1300 and y > 0: # the small blocks are in postive side 
+                if area < 1500 and y > 0: # the small blocks are in postive side 
                     print("Small block now!!!")
                     
-                    block_joint_angle1 = IK_geometric3(np.array([x, y, z + 170]), block_angle)
-                    block_joint_angle2 = IK_geometric3(block_pos, block_angle)
-                    des_joint_angle1 = IK_geometric3(np.array([(-75 - 50*count_s), -75, 170]), block_angle)
+                    block_joint_angle1 = IK_geometric3(np.array([x, y, z + 100]), block_angle)
+                    block_joint_angle2 = IK_geometric3(np.array([x, y, z - 10]), block_angle)
+                    des_joint_angle1 = IK_geometric3(np.array([(-75 - 50*count_s), -75, 100]), block_angle)
                     des_joint_angle2 = IK_geometric3(np.array([(-75 - 50*count_s), -75, 20]), block_angle)
                     count_s += 1
                     
@@ -223,12 +154,12 @@ class StateMachine():
                     time.sleep(2)
   
                 # sorting large blocks
-                elif area >= 1300 and y > 0: # the large blocks are in positive side
+                elif area >= 1500 and y > 0: # the large blocks are in positive side
                     
                     print("Large block now!!!")
-                    block_joint_angle1 = IK_geometric3(np.array([x, y, z + 170]), block_angle)
-                    block_joint_angle2 = IK_geometric3(block_pos, block_angle)
-                    des_joint_angle1 = IK_geometric3(np.array([(75 + 50*count_l), -75, 170]), block_angle)
+                    block_joint_angle1 = IK_geometric3(np.array([x, y, z + 100]), block_angle)
+                    block_joint_angle2 = IK_geometric3(np.array([x, y, z - 10]), block_angle)
+                    des_joint_angle1 = IK_geometric3(np.array([(75 + 50*count_l), -75, 100]), block_angle)
                     des_joint_angle2 = IK_geometric3(np.array([(75 + 50*count_l), -75, 20]), block_angle)
                     count_l += 1
                     
@@ -253,7 +184,7 @@ class StateMachine():
                     time.sleep(2)
             
             self.rxarm.set_positions(np.array([0, 0, 0, 0, 0]))   
-            self.next_state='idle'
+        self.next_state='idle'
     
     
     # Event 2
@@ -261,7 +192,7 @@ class StateMachine():
         # time limit is 120 seconds
         # block locations are within the april tag boundary, ignore the boundary outside of it
         # april tag locations
-        april_tag_locations=np.array([[-250, -25,0], [250, -25,0]])
+        april_tag_locations=np.array([[-250, -25,0], [250, -35,0]])
         # each april tag locations as a numpy array
         destination1=np.array([-250, -25,0])
         destination2=np.array([250,-25,0])
@@ -269,43 +200,46 @@ class StateMachine():
         if self.camera.cameraCalibrated == True:
             print("Pick and Stack!!!!")
             complete=False
-            count_s = 1
-            count_l = 1
-            while not complete:
+
+            blocks = self.camera.block_detections.copy()
+            # while not complete:
                 
                 
-                self.rxarm.arm.go_to_home_pose()
-                time.sleep(2)
-                self.rxarm.arm.go_to_sleep_pose()
-                time.sleep(2)
+            #     self.rxarm.arm.go_to_home_pose()
+            #     time.sleep(2)
+            #     self.rxarm.arm.go_to_sleep_pose()
+            #     time.sleep(2)
                 
-                repeat=True
-                while repeat:
-                    blocks = self.camera.block_detections.copy()
-                    print(blocks)
-                    repeat=self.destack_check(blocks)
+            #     repeat=True
+            #     while repeat:
+            #         blocks = self.camera.block_detections.copy()
+            #         print(blocks)
+            #         repeat=self.destack_check(blocks)
                     
                             
-                print(blocks)
-                blocks=blocks[blocks[:,4].argsort()]
+            #     print(blocks)
+            #     blocks=blocks[blocks[:,4].argsort()]
                 
-                for block in blocks:
+            for block in blocks:
                     area = block[2]
                     block_pos = block[0]
                     x, y, z = block_pos 
                     block_angle=block[1]
+                    if self.count_l==4 and self.count_s==4:
+                        self.rxarm.set_positions(np.array([0,0,0,0,0]))
+                        break
 
             
             # blocks = self.camera.block_detections.copy()
             # count_s = 1
             # count_l = 1
 
-                    if 400 < area < 1250  and count_s<4 :   
-                        block_joint_angle1 = IK_geometric2(np.array([x, y, z + 100]),block_angle)
+                    if 400 < area < 1250 and y>0:   
+                        block_joint_angle1 = IK_geometric2(np.array([x, y, z + 150]),block_angle)
                         block_joint_angle2 = IK_geometric2(np.array([block_pos[0],block_pos[1],block_pos[2]]),block_angle)
-                        des_joint_angle1 = IK_geometric2(np.array([april_tag_locations[0][0],april_tag_locations[0][1],april_tag_locations[0][2]+30*count_s+15]),block_angle)
-                        des_joint_angle2 = IK_geometric2(np.array([april_tag_locations[0][0],april_tag_locations[0][1],april_tag_locations[0][2]+30*(count_s-1)+10]),block_angle)
-                        count_s += 1
+                        des_joint_angle1 = IK_geometric2(np.array([april_tag_locations[0][0],april_tag_locations[0][1],april_tag_locations[0][2]+30*self.count_s+15]),block_angle)
+                        des_joint_angle2 = IK_geometric2(np.array([april_tag_locations[0][0],april_tag_locations[0][1],april_tag_locations[0][2]+30*(self.count_s-1)+10]),block_angle)
+                        self.count_s += 1
                         
                         # grap the small block
                         self.rxarm.set_positions(block_joint_angle1)
@@ -316,7 +250,7 @@ class StateMachine():
                         time.sleep(2)
                         self.rxarm.set_positions(block_joint_angle1)
                         # place the small block
-                        time.sleep(2)
+                        time.sleep(1)
                         self.rxarm.set_positions(des_joint_angle1)
                         time.sleep(2)
                         self.rxarm.set_positions(des_joint_angle2)
@@ -325,22 +259,21 @@ class StateMachine():
                         time.sleep(2)
                         self.rxarm.set_positions(des_joint_angle1)
                         time.sleep(2)
-                        if count_s == count_l == 4:
-                            break
+
                         
                         # back to initial position
                         self.rxarm.set_positions([0, 0, 0, 0, 0])
-                        print(count_s)
+                        print(self.count_s)
                     # sorting large blocks
-                    elif area >= 1250 and count_l<4:
+                    elif area >= 1250 and y >0:
                         
                     
-                        block_joint_angle1 = IK_geometric2(np.array([x, y, z + 100]),block_angle)
+                        block_joint_angle1 = IK_geometric2(np.array([x, y, z + 150]),block_angle)
                         block_joint_angle2 = IK_geometric2(np.array([block_pos[0],block_pos[1],block_pos[2]]),block_angle)
-                        des_joint_angle1 = IK_geometric2(np.array([april_tag_locations[1][0],april_tag_locations[1][1],april_tag_locations[1][2]+50*count_l]),block_angle)
-                        des_joint_angle2 = IK_geometric2(np.array([april_tag_locations[1][0],april_tag_locations[1][1],april_tag_locations[1][2]+50*(count_l-1)+20]),block_angle)
-                        des_joint_angle3 = IK_geometric2(np.array([april_tag_locations[1][0],april_tag_locations[1][1],april_tag_locations[1][2]+70*count_l]),block_angle)
-                        count_l += 1
+                        des_joint_angle1 = IK_geometric2(np.array([april_tag_locations[1][0],april_tag_locations[1][1],april_tag_locations[1][2]+50*self.count_l]),block_angle)
+                        des_joint_angle2 = IK_geometric2(np.array([april_tag_locations[1][0],april_tag_locations[1][1],april_tag_locations[1][2]+50*(self.count_l-1)+20]),block_angle)
+                        des_joint_angle3 = IK_geometric2(np.array([april_tag_locations[1][0],april_tag_locations[1][1],april_tag_locations[1][2]+70*self.count_l]),block_angle)
+                        self.count_l += 1
                         
                         # grap the large block
                         self.rxarm.set_positions(block_joint_angle1)
@@ -363,9 +296,7 @@ class StateMachine():
                         
                         # back to initial position
                         self.rxarm.set_positions([0, 0, 0, 0, 0])
-                        if count_s == count_l == 3:
-                            break
-                        print(count_l)
+                        print(self.count_l)
 
     def line_em_up(self):
         if self.camera.cameraCalibrated == True:
@@ -459,8 +390,7 @@ class StateMachine():
                 
                 complete=(count_l+count_s>=12)
             self.next_state='idle'
-                
-                
+    
                 
    
     
@@ -496,6 +426,95 @@ class StateMachine():
         self.rxarm.set_positions(block_joint_angle1)
         self.rxarm.set_open()
         time.sleep(2)
+    
+    def stack_high(self):
+        
+        if self.camera.cameraCalibrated == True:
+            print("I'm in the stack high!!")
+            
+            # define the order of the rainbow color
+            rainbow = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'] 
+            
+            # define the threshold for small and large blocks
+            thres = 1300
+            
+            # define location for stacking
+            location_s = np.array([-250, -25, 0])
+            location_l = np.array([250, -25, 0])
+            
+            # read out blocks info from detector
+            blocks = self.camera.block_detections
+            
+            for block in blocks:
+                block_pos = block[0]
+                block_angle = block[1]
+                area = block[2]
+                color = block[3]
+                
+                x, y, z = block_pos
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        pass
+    
+    
+    
+    
+    def sky_high(self):
+
+            pickup_point = np.array([-250,-25,30])
+            pickup_point_offset = np.array([-250,-25,100])
+            destination_point = np.array([10,275,5])
+            midpoint = np.array([-250,-25,400])
+            midpoint2 = np.array([10,275,400])
+            angle = 90
+            angled = 0
+            block_joint_angle_pickup = IK_geometric3(pickup_point,angle)
+            block_joint_angle_pickup_offset = IK_geometric3(pickup_point_offset,angle)
+            block_joint_angle_midpoint = IK_geometric3(midpoint,angle)
+            block_joint_angle_midpoint2 = IK_geometric3(midpoint2,angle)
+          
+           
+            
+            for index in range(1,10):
+
+                block_joint_angle_destination = IK_geometric3(np.array([destination_point[0],destination_point[1],destination_point[2]+index*35]),angled)
+                block_joint_angle_destination_offset1 = IK_geometric3(np.array([destination_point[0],destination_point[1],destination_point[2]+self.count_sky1*35+self.count_sky2*20]),angled)
+                block_joint_angle_destination_offset2 = IK_geometric3(np.array([destination_point[0],destination_point[1],destination_point[2]+self.count_sky1*35+self.count_sky2*60]),angled)
+
+                self.rxarm.set_positions(block_joint_angle_pickup_offset)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_pickup)
+                time.sleep(2)
+                self.rxarm.set_closed()
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_pickup_offset)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_midpoint)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_destination_offset1)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_destination)
+                time.sleep(2)
+                self.rxarm.set_open()
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_destination_offset2)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_midpoint2)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_midpoint)
+                time.sleep(2)
+                self.count_sky1+=1
+         
+
+
         
 
     def manual(self):
