@@ -427,6 +427,7 @@ class StateMachine():
         self.rxarm.set_open()
         time.sleep(2)
     
+    
     def stack_high(self):
         
         if self.camera.cameraCalibrated == True:
@@ -442,30 +443,61 @@ class StateMachine():
             location_s = np.array([-250, -25, 0])
             location_l = np.array([250, -25, 0])
             
-            # read out blocks info from detector
+            # Read out blocks info from detector
             blocks = self.camera.block_detections
             
-            for block in blocks:
+            # Separate blocks into large and small based on area
+            s, l = False, True
+            small_blocks = [block for block in blocks if block[2] < thres]
+            large_blocks = [block for block in blocks if block[2] >= thres]
+            
+            # Sort blocks by color according to the rainbow
+            small_blocks_sorted = sorted(small_blocks, key=lambda block: rainbow.index(block[3]))
+            large_blocks_sorted = sorted(large_blocks, key=lambda block: rainbow.index(block[3]))
+            
+            # Stack blocks in sperate stacks with order of rainbow
+            self.stack_blocks(small_blocks_sorted, location_s，s)
+            self.stack_blocks(large_blocks_sorted, location_l, l)
+    
+    def stack_blocks(self, blocks_sorted, location, size):
+            for block in blocks_sorted:
                 block_pos = block[0]
                 block_angle = block[1]
-                area = block[2]
-                color = block[3]
-                
                 x, y, z = block_pos
+
+                #### Move to block location and grap the block
+                joint_angle1 = IK_geometric3(np.array([x, y, z + 150]), block_angle)
+                joint_angle2 = IK_geometric3(np.array([x, y, z]), block_angle)
+                
+                # Move to pick up a block
+                self.rxarm.set_positions(joint_angle1)
+                time.sleep(2)
+                self.rxarm.set_positions(joint_angle1)
+                time.sleep(2)
+                self.rxarm.set_closed()
+                time.sleep(2)
+
+                ####  Move to the stacking location and release the block
+                if size == True:
+                    location[2] += 30
+                else:
+                    location[2] += 50
+
+                x2, y2, z2 = location
+                target_angle1 = IK_geometric3(np.array([x2, y2, z2 + 150]), 0)
+                target_angle1 = IK_geometric3(np.array([x2, y2, z2]), 0)
+                
+                # Move to place a block
+                self.rxarm.set_positions(target_angle1)  
+                time.sleep(2)
+                self.rxarm.set_positions(target_angle2)
+                time.sleep(2)
+                self.rxarm.set_open()
+                time.sleep(2)
+                self.rxarm.set_positions(IK_geometric3(location, block_angle))
+           
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        pass
-    
-    
-    
+ 
     
     def sky_high(self):
 
