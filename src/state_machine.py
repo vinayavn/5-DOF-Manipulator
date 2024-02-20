@@ -458,6 +458,10 @@ class StateMachine():
             # Stack blocks in sperate stacks with order of rainbow
             self.stack_blocks(small_blocks_sorted, location_s，s)
             self.stack_blocks(large_blocks_sorted, location_l, l)
+            
+            # Set robot back to initial position
+            self.rxarm.set_positions(np.array([0, 0, 0, 0, 0]))
+
     
     def stack_blocks(self, blocks_sorted, location, size):
             for block in blocks_sorted:
