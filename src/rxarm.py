@@ -80,6 +80,9 @@ class RXArm(InterbotixManipulatorXS):
         self.position_cmd = None
         self.moving_time = 2.0
         self.accel_time = 0.5
+        #for sky_high CHANGE MADE HERE!!!!
+        self.moving_time_sky = 0.4
+        self.accel_time_sky = 0.2
         # Feedback
         self.position_fb = None
         self.velocity_fb = None
@@ -144,6 +147,14 @@ class RXArm(InterbotixManipulatorXS):
                                  moving_time=self.moving_time,
                                  accel_time=self.accel_time,
                                  blocking=False)
+        
+    def set_positions_sky(self, joint_positions):
+
+
+        self.arm.set_joint_positions(joint_positions,
+                                moving_time=self.moving_time_sky,
+                                accel_time=self.accel_time_sky,
+                                blocking=False)
 
     def set_moving_time(self, moving_time):
         self.moving_time = moving_time

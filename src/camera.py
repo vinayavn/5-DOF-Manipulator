@@ -261,7 +261,7 @@ class Camera():
         #function call for finding color label values
         #self.characterize_color(hsv_img,thresh)
         
-        #cv2.imshow('thresh',thresh)   
+        cv2.imshow('thresh',thresh)   
         
         #this is the contours which are colored white in thresh
         block_contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -275,8 +275,7 @@ class Camera():
             #location and orientation
             rectangle=cv2.minAreaRect(contour)
             width, height = rectangle[1]
-            if width/height>1.5 or height/width > 1.5:
-                continue
+            
             area = width * height
             theta = int(rectangle[2])
            
@@ -299,10 +298,14 @@ class Camera():
                 for j in range(3):
                     deps.append(self.DepthFrameRaw[cy+off[i]][cx+off[j]])
             depth=min(deps)
+            deps=np.reshape(deps, (3,3))
             
             #transforming pixel to world
+            #excluding long objects that are below stack height
             world=self.transform_pixel_2_world(np.array([cx,cy,depth]))
-            #excluding distractors (triangles and semis)
+            if (width/height>1.4 or height/width > 1.4) and world[2]<35:
+                continue
+            #excluding all objects short enough
             if world[2]<=19:
                 continue
             world=(int(world[0]),int(world[1]),int(world[2]))
