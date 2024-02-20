@@ -127,7 +127,7 @@ class StateMachine():
                 if area < 1500 and y > 0: # the small blocks are in postive side 
                     print("Small block now!!!")
                     
-                    block_joint_angle1 = IK_geometric3(np.array([x, y, z + 100]), block_angle)
+                    block_joint_angle1 = IK_geometric3(np.array([x, y, z + 150]), block_angle)
                     block_joint_angle2 = IK_geometric3(np.array([x, y, z - 10]), block_angle)
                     des_joint_angle1 = IK_geometric3(np.array([(-75 - 50*count_s), -75, 100]), block_angle)
                     des_joint_angle2 = IK_geometric3(np.array([(-75 - 50*count_s), -75, 20]), block_angle)
@@ -157,7 +157,7 @@ class StateMachine():
                 elif area >= 1500 and y > 0: # the large blocks are in positive side
                     
                     print("Large block now!!!")
-                    block_joint_angle1 = IK_geometric3(np.array([x, y, z + 100]), block_angle)
+                    block_joint_angle1 = IK_geometric3(np.array([x, y, z + 150]), block_angle)
                     block_joint_angle2 = IK_geometric3(np.array([x, y, z - 10]), block_angle)
                     des_joint_angle1 = IK_geometric3(np.array([(75 + 50*count_l), -75, 100]), block_angle)
                     des_joint_angle2 = IK_geometric3(np.array([(75 + 50*count_l), -75, 20]), block_angle)
