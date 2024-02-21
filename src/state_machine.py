@@ -112,8 +112,12 @@ class StateMachine():
     def pick_and_sort(self):
         if self.camera.cameraCalibrated == True:
             print("I'm in the pick and sort!!")
-
+ 
             blocks = self.camera.block_detections
+            
+            self.destack_move()
+            time.sleep(2)
+            
             count_s = 0
             count_l = 0
             for block in blocks:
@@ -186,6 +190,33 @@ class StateMachine():
             
             self.rxarm.set_positions(np.array([0, 0, 0, 0, 0]))   
         self.next_state='idle'
+        
+    def destack_move(self):
+        D2R = np.pi/180
+        
+        self.rxarm.set_positions(np.array([0, 0, 0, 0, 0])) 
+        time.sleep(2)
+        
+        point = np.array([-110*D2R , 85*D2R , -87.71*D2R, -94.66*D2R, 0])
+        self.rxarm.set_positions(point) 
+        
+        # change to lock speed
+        self.rxarm.moving_time = 2.0
+        self.rxarm.accel_time = 1.0
+        
+        for i in range(21):
+            waypoint = np.array([(-100 + i*10)*D2R, 85*D2R, -87.71*D2R, -94.66*D2R, 0])
+            self.rxarm.set_positions(waypoint) 
+            time.sleep(0.5)
+              
+        time.sleep(2)
+        self.rxarm.set_positions(np.array([0, 0, 0, 0, 0])) 
+        
+        # back to original speeds
+        self.rxarm.moving_time = 1.0
+        self.rxarm.accel_time = 0.3
+        
+  
     
     
     # Event 2
@@ -548,8 +579,8 @@ class StateMachine():
             pickup_point = np.array([-250,-25,30])
             pickup_point_offset = np.array([-250,-25,100])
             destination_point = np.array([10,275,5])
-            intermediate_destination = np.array([-250,50,100])
-            intermediate_destination_offset = np.array([-250,50,30])
+            intermediate_destination = np.array([10,250,5])
+            intermediate_destination_offset = np.array([10,250,30])
             midpoint = np.array([-250,-25,500]) #pickup point tallest
             midpoint2 = np.array([10,275,450]) #destination point tallest
             
@@ -557,7 +588,7 @@ class StateMachine():
             
             angle = 0
             angled = 0
-            anglei = 45
+            anglei = 0
             block_joint_angle_pickup = IK_geometric3(pickup_point,angle)
             block_joint_angle_pickup_offset = IK_geometric3(pickup_point_offset,angle)
 
@@ -569,11 +600,11 @@ class StateMachine():
             block_joint_angle_intermediate_offset = IK_geometric3(intermediate_destination_offset,anglei)
            
             
-            for index in range(1,9):
+            for index in range(1,11):
 
                 block_joint_angle_destination = IK_geometric3(np.array([destination_point[0],destination_point[1],destination_point[2]+index*35]),angled)
-                block_joint_angle_destination_offset1 = IK_geometric3(np.array([destination_point[0],destination_point[1],destination_point[2]+self.count_sky1*35+self.count_sky2*20]),angled)
-                block_joint_angle_destination_offset2 = IK_geometric3(np.array([destination_point[0],destination_point[1],destination_point[2]+self.count_sky1*38+self.count_sky2*60]),angled)
+                block_joint_angle_destination_offset1 = IK_geometric3(np.array([destination_point[0],destination_point[1],destination_point[2]+self.count_sky1*38+self.count_sky2*20]),angled)
+                block_joint_angle_destination_offset2 = IK_geometric3(np.array([destination_point[0],destination_point[1],destination_point[2]+self.count_sky1*42+self.count_sky2*60]),angled)
 
                 self.rxarm.set_positions(block_joint_angle_pickup_offset)
                 time.sleep(2)
@@ -601,35 +632,35 @@ class StateMachine():
             self.set_next_state('idle')
             self.count_sky1=1
             self.count_sky2=1
-            # for index in range(1,9):
-                # block_joint_angle_intermediate = IK_geometric3(np.array([intermediate_destination[0],intermediate_destination[1],intermediate_destination[2]+index*35]),anglei)
-                # block_joint_angle_intermediate_offset1 = IK_geometric3(np.array([intermediate_destination[0],intermediate_destination[1],intermediate_destination[2]+self.count_sky1*35+self.count_sky2*20]),anglei)
-                # block_joint_angle_intermediate_offset2 = IK_geometric3(np.array([intermediate_destination[0],intermediate_destination[1],intermediate_destination[2]+self.count_sky1*38+self.count_sky2*60]),anglei)
+            for index in range(1,10):
+                block_joint_angle_intermediate = IK_geometric3(np.array([intermediate_destination[0],intermediate_destination[1],intermediate_destination[2]+index*35]),anglei)
+                block_joint_angle_intermediate_offset1 = IK_geometric3(np.array([intermediate_destination[0],intermediate_destination[1],intermediate_destination[2]+self.count_sky1*35+self.count_sky2*20]),anglei)
+                block_joint_angle_intermediate_offset2 = IK_geometric3(np.array([intermediate_destination[0],intermediate_destination[1],intermediate_destination[2]+self.count_sky1*40+self.count_sky2*60]),anglei)
                 
-                # self.rxarm.set_positions(block_joint_angle_pickup_offset)
-                # time.sleep(2)
-                # self.rxarm.set_positions(block_joint_angle_pickup)
-                # time.sleep(2)
-                # self.rxarm.set_closed()
-                # time.sleep(2)
-                # self.rxarm.set_positions(block_joint_angle_pickup_offset)
-                # time.sleep(2)
-                # self.rxarm.set_positions(block_joint_angle_midpoint)
-                # time.sleep(2)
-                # self.rxarm.set_positions(block_joint_angle_midpoint3)
-                # time.sleep(2)
-                # self.rxarm.set_positions(block_joint_angle_intermediate_offset1)
-                # time.sleep(2)
-                # self.rxarm.set_positions(block_joint_angle_intermediate)
-                # time.sleep(2)
-                # self.rxarm.set_open()
-                # time.sleep(2)
-                # self.rxarm.set_positions(block_joint_angle_intermediate_offset2)
-                # time.sleep(2)
-                # self.rxarm.set_positions(block_joint_angle_midpoint3)
-                # time.sleep(2)
-                # self.rxarm.set_positions(block_joint_angle_midpoint)
-                # time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_pickup_offset)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_pickup)
+                time.sleep(2)
+                self.rxarm.set_closed()
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_pickup_offset)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_midpoint)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_midpoint3)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_intermediate_offset1)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_intermediate)
+                time.sleep(2)
+                self.rxarm.set_open()
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_intermediate_offset2)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_midpoint3)
+                time.sleep(2)
+                self.rxarm.set_positions(block_joint_angle_midpoint)
+                time.sleep(2)
 
         
 

@@ -81,8 +81,8 @@ class RXArm(InterbotixManipulatorXS):
         self.moving_time = 2.0
         self.accel_time = 0.5
         #for sky_high CHANGE MADE HERE!!!!
-        self.moving_time_sky = 0.4
-        self.accel_time_sky = 0.2
+        self.moving_time_sky = 4.0
+        self.accel_time_sky = 0.4
         # Feedback
         self.position_fb = None
         self.velocity_fb = None
