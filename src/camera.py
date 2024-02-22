@@ -261,7 +261,7 @@ class Camera():
         #function call for finding color label values
         #self.characterize_color(hsv_img,thresh)
         
-        cv2.imshow('thresh',thresh)   
+        #cv2.imshow('thresh',thresh)   
         
         #this is the contours which are colored white in thresh
         block_contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
