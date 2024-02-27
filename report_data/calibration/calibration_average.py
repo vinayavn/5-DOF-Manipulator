@@ -43,5 +43,16 @@ if __name__ == "__main__":
     
     # difference between average matrix and factory matrix
     difference_matrix = abs(factory_k_matrix - mean_matrix)
-    print("Difference between Matrix:")
+    print("Difference average matrix and factory matrix:")
     print(difference_matrix)
+
+    # Result:
+    # Average Camera Matrix:
+    # [[908.387912   0.       658.42046 ]
+    # [  0.       905.6369   366.998088]
+    # [  0.         0.         1.      ]]
+
+    # Difference average matrix and factory matrix:
+    # [[6.20016786 0.         3.92951559]
+    # [0.         3.24554258 5.22978676]
+    # [0.         0.         0.        ]]

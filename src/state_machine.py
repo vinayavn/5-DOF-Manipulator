@@ -6,6 +6,8 @@ import time
 import numpy as np
 import rclpy
 import cv2
+import os
+import csv
 from kinematics import * 
 
 class StateMachine():
@@ -108,7 +110,18 @@ class StateMachine():
         
         if self.next_state == "sky_high":
             self.sky_high()
+            
+        if self.next_state == "save_img":
+            self.save_img()
         
+    def save_img(self):
+        print("saving image!")
+        
+        self.camera.save_img_flag=True
+        time.sleep(2)
+        self.camera.save_img_flag=False
+        self.next_state='idle'
+    
     def pick_and_sort(self):
         if self.camera.cameraCalibrated == True:
             print("I'm in the pick and sort!!")
@@ -846,6 +859,12 @@ class StateMachine():
             time.sleep(sleep_time)
 
         self.next_state = "idle"
+        
+        joint_states = self.rxarm.joint_info.reshape(-1,5)
+        with open('raw_joint_states2.csv', 'w', newline = '') as file:
+            writer = csv.writer(file)
+            for row in joint_states:
+                writer.writerow(row)
 
     def record(self):
         """!
@@ -872,6 +891,7 @@ class StateMachine():
         """
         self.status_message = "State: Playback - Executing recorded waypoints"
         playback_interval = 2  # sufficint time to play each playback
+        self.rxarm.test_sign = True
         
         for position, gripper_state in zip(self.recording, self.gripper_state_recording):
             # Check if the system is in an emergency stop state
@@ -892,6 +912,12 @@ class StateMachine():
                 print("Grasping...")
                 
             time.sleep(playback_interval) 
+        
+        joint_states = self.rxarm.joint_info.reshape(-1,5)
+        with open('raw_teach_and_repeat.csv', 'w', newline = '') as file:
+            writer = csv.writer(file)
+            for row in joint_states:
+                writer.writerow(row)
 
         self.next_state = "idle"    
 

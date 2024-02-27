@@ -95,6 +95,8 @@ class RXArm(InterbotixManipulatorXS):
         # POX params
         self.M_matrix = []
         self.S_list = []
+        self.joint_info = np.array([])
+        self.test_sign = False
 
     def initialize(self):
         """!
@@ -300,6 +302,10 @@ class RXArmThread(QThread):
 
     def callback(self, data):
         self.rxarm.position_fb = np.asarray(data.position)[0:5]
+        
+        if self.rxarm.test_sign:
+            self.rxarm.joint_info = np.append(self.rxarm.joint_info, self.rxarm.position_fb)
+        
         self.rxarm.velocity_fb = np.asarray(data.velocity)[0:5]
         self.rxarm.effort_fb = np.asarray(data.effort)[0:5]
         self.updateJointReadout.emit(self.rxarm.position_fb.tolist())

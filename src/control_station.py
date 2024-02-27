@@ -118,6 +118,9 @@ class Gui(QMainWindow):
         self.ui.btnUser11.clicked.connect(partial(nxt_if_arm_init,'stack_high'))
         self.ui.btnUser12.setText('Sky High!!')
         self.ui.btnUser12.clicked.connect(partial(nxt_if_arm_init,'sky_high'))
+        self.ui.btnUser13.setText('Save Image')
+        self.ui.btnUser13.clicked.connect(partial(nxt_if_arm_init,'save_img'))
+        
         
         # Sliders
         for sldr in self.joint_sliders:

@@ -81,6 +81,9 @@ class Camera():
 
         self.h_low= [0,50,95,170]
         self.h_high=[35,90,150,180]
+        
+        #image saving
+        self.save_img_flag=False
 
     def processVideoFrame(self):
         """!
@@ -101,6 +104,14 @@ class Camera():
         
         self.VideoFrame = projected_img
         self.DepthFrameRaw = projected_depth
+        
+        if self.save_img_flag:
+            print(self.block_detections)
+            rgbfolder=r'../media/rgb_im.png'
+            depthfolder=r'../media/depth_im.png'
+            projected_img=cv2.cvtColor(projected_img, cv2.COLOR_BGR2RGB)
+            cv2.imwrite(rgbfolder,projected_img)
+            cv2.imwrite(depthfolder,projected_depth)
         
 
     def ColorizeDepthFrame(self):
@@ -303,7 +314,7 @@ class Camera():
             #transforming pixel to world
             #excluding long objects that are below stack height
             world=self.transform_pixel_2_world(np.array([cx,cy,depth]))
-            if (width/height>1.4 or height/width > 1.4) and world[2]<35:
+            if (width/height>1.6 or height/width > 1.6) and world[2]<35:
                 continue
             #excluding all objects short enough
             if world[2]<=19:
@@ -315,12 +326,12 @@ class Camera():
             
             #labelling blocks in image frame
             cv2.drawContours(cnt_img,[np.int0(cv2.boxPoints(cv2.minAreaRect(contour)))], 0, (255,0,0),1)
-            cv2.putText(cnt_img, color, (cx-30, cy-40), font, 1.0, (0,255,255), thickness=2)
-            cv2.putText(cnt_img, str(int(theta)), (cx, cy), font, 0.5, (255,255,255), thickness=2)
+            # cv2.putText(cnt_img, color, (cx-30, cy-40), font, 1.0, (0,255,255), thickness=2)
+            # cv2.putText(cnt_img, str(int(theta)), (cx, cy), font, 0.5, (255,255,255), thickness=2)
             location=f"({world[0]}, {world[1]}, {world[2]})"
-            cv2.putText(cnt_img,location,(cx+10,cy+30),font,0.5,(0,255,0),thickness=2)
-
-            cv2.putText(cnt_img, str(area),(cx+10,cy+60),font,0.5,(0,255,150),thickness=2)
+            #cv2.putText(cnt_img,location,(cx+10,cy+30),font,0.5,(0,255,0),thickness=2)
+            area=int(area)
+            #cv2.putText(cnt_img, str(area),(cx+10,cy+60),font,0.5,(0,255,150),thickness=2)
             
             
             
