@@ -326,8 +326,8 @@ class Camera():
             
             #labelling blocks in image frame
             cv2.drawContours(cnt_img,[np.int0(cv2.boxPoints(cv2.minAreaRect(contour)))], 0, (255,0,0),1)
-            # cv2.putText(cnt_img, color, (cx-30, cy-40), font, 1.0, (0,255,255), thickness=2)
-            # cv2.putText(cnt_img, str(int(theta)), (cx, cy), font, 0.5, (255,255,255), thickness=2)
+            cv2.putText(cnt_img, color, (cx-30, cy-40), font, 0.5, (0,255,255), thickness=2)
+            cv2.putText(cnt_img, str(int(theta)), (cx, cy), font, 0.5, (255,255,255), thickness=2)
             location=f"({world[0]}, {world[1]}, {world[2]})"
             #cv2.putText(cnt_img,location,(cx+10,cy+30),font,0.5,(0,255,0),thickness=2)
             area=int(area)
@@ -340,10 +340,12 @@ class Camera():
         block_det=np.reshape(block_det,(int(block_det.size/5), 5))
         #saving
         self.block_detections=block_det
+        # print(self.extrinsic_matrix)
         # print("\n")
         # print(self.block_detections)
         # print("\n")
         return cnt_img
+        
         
         
     def characterize_color(self,hsv_img, mask):
